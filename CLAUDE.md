@@ -2,6 +2,7 @@
 
 App web (PWA) de emergencias para iPhone: coordenadas, dirección, brújula y mapa sin conexión.
 Se publica con GitHub Pages desde `main`. Archivos principales: `index.html` (toda la app) y `sw.js` (copia sin conexión).
+`maplibre-gl-*` es el programa del mapa (librería externa, no se edita); si cambia de versión, cambiar el nombre en los dos archivos.
 
 ## Cómo trabajar
 
