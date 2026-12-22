@@ -2,10 +2,13 @@
 // Se abre siempre con la copia guardada (rápido y sin cobertura);
 // la versión nueva se baja por detrás y se ve en la siguiente apertura.
 // Al publicar cambios, sube este número y también APP_VER en index.html
-const CACHE = "donde-estoy-v12";
+const CACHE = "donde-estoy-v13";
 const APP = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
   "archivo-latin-500-normal.woff2", "archivo-latin-800-normal.woff2",
-  "jetbrains-mono-latin-500-normal.woff2", "jetbrains-mono-latin-700-normal.woff2"];
+  "jetbrains-mono-latin-500-normal.woff2", "jetbrains-mono-latin-700-normal.woff2",
+  "maplibre-gl-5.24.0.js", "maplibre-gl-5.24.0.css"];
+// Direcciones que son la app en sí (la carpeta e index.html); ninguna otra se guarda como tal
+const HOME = [new URL("./", location).pathname, new URL("index.html", location).pathname];
 
 // El mapa NO va en la caché: Safari lee la caché entera cada vez que arranca la app,
 // y con cientos de MB de mapa tardaba segundos en abrir. Va en una base de datos aparte.
@@ -15,16 +18,18 @@ function mapDB() {
   return dbP || (dbP = new Promise((ok, ko) => {
     const r = indexedDB.open(DB_NAME, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(DB_STORE);
-    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbP = null; }; ok(d); };
+    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbP = null; }; d.onclose = () => { dbP = null; }; ok(d); };
     r.onerror = () => { dbP = null; ko(r.error); };
   }));
 }
+// Si la conexión con la base de datos se ha cerrado, se abre otra vez y se reintenta
 function mapTx(mode, fn) {
-  return mapDB().then(d => new Promise((ok, ko) => {
+  const run = () => mapDB().then(d => new Promise((ok, ko) => {
     const tx = d.transaction(DB_STORE, mode); let res;
     const q = fn(tx.objectStore(DB_STORE)); if (q) q.onsuccess = () => { res = q.result; };
-    tx.oncomplete = () => ok(res); tx.onerror = tx.onabort = () => ko(tx.error);
+    tx.oncomplete = () => ok(res); tx.onerror = tx.onabort = e => ko(tx.error || e.target.error);
   }));
+  return run().catch(e => { if (e && e.name === "QuotaExceededError") throw e; dbP = null; return run(); });
 }
 
 self.addEventListener("install", e => {
@@ -47,8 +52,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   // Direcciones (CartoCiudad, OpenStreetMap): solo con internet, nunca se guardan
   if (/cartociudad\.es|openstreetmap\.org/.test(url.hostname)) return;
-  // Mapa (carreteras, relieve, letras y el programa del mapa): primero lo guardado; lo nuevo se guarda
-  if (/tiles\.openfreemap\.org|elevation-tiles-prod|unpkg\.com/.test(url.href)) {
+  // Mapa (carreteras, relieve y letras): primero lo guardado; lo nuevo se guarda
+  if (/tiles\.openfreemap\.org|elevation-tiles-prod/.test(url.href)) {
     if (req.cache === "no-store") return;   // la descarga del mapa ya lo guarda ella misma
     e.respondWith(mapTx("readonly", s => s.get(req.url)).catch(() => null).then(hit => {
       if (hit) return new Response(hit.b, { headers: hit.t ? { "Content-Type": hit.t } : {} });
@@ -65,16 +70,17 @@ self.addEventListener("fetch", e => {
   // Páginas de la app: se abre AL INSTANTE con la copia guardada.
   // Por detrás se descarga la versión nueva, que se verá la próxima vez que se abra.
   if (req.mode === "navigate") {
+    if (!HOME.includes(url.pathname)) return;   // un icono u otro archivo abierto suelto: no tocar la copia de la app
     const net = fetch(req, { cache: "no-store" });
     // waitUntil espera a que la copia nueva quede guardada (si no, el navegador puede cortarla a medias)
     // (la copia se saca al momento, antes de que la página lea la respuesta)
-    e.waitUntil(net.then(r => { if (!r.ok) return; const copy = r.clone(); return caches.open(CACHE).then(c => c.put("index.html", copy)); }).catch(() => {}));
+    e.waitUntil(net.then(r => { if (!r.ok || !/text\/html/.test(r.headers.get("Content-Type"))) return; const copy = r.clone(); return caches.open(CACHE).then(c => c.put("index.html", copy)); }).catch(() => {}));
     e.respondWith(caches.open(CACHE).then(c => c.match("index.html")).then(hit => hit || net));
     return;
   }
-  // Resto (iconos, tipos de letra): copia guardada de ESTA app primero
+  // Resto (iconos, tipos de letra, programa del mapa): copia guardada de ESTA app primero
   e.respondWith(caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
-    if (r.ok && url.origin === location.origin) c.put(req, r.clone());
+    if (r.ok && url.origin === location.origin) e.waitUntil(c.put(req, r.clone()));
     return r;
   }))));
 });
