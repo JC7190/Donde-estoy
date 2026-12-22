@@ -60,7 +60,7 @@ button, a.btn { font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--sos); outline-offset: 2px; }
 
 header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; }
+h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; white-space: nowrap; }
 .fix { font: 500 .8rem var(--font-data); display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
 .fix.live .dot { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
@@ -97,7 +97,7 @@ h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; }
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 20;
   background: var(--ink); color: var(--bg); font-size: .9rem; font-weight: 500; padding: 10px 16px; border-radius: 10px;
-  max-width: calc(100% - 32px); text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25);
+  width: max-content; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25);
 }
 .toast:empty { display: none; }
 
@@ -108,7 +108,6 @@ h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; }
   display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .ver { font: 500 .78rem var(--font-data); white-space: nowrap; }
 .radio b { color: var(--ink); }
-
 
 /* Mapa */
 .mapbox { position: relative; height: min(62vh, 560px); min-height: 300px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
@@ -139,6 +138,8 @@ h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; }
 .me .tip { display: none; }
 .me.has-dir .tip { display: inline; }
 .me.has-dir .round { display: none; }
+/* Lectura antigua: punto en gris, igual que las coordenadas */
+.me.old .tip, .me.old .round { fill: #85807D; }
 
 /* Pestañas: Ubicación / Brújula */
 .tabs { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
@@ -164,11 +165,11 @@ h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; }
 .d-card.n { fill: var(--sos); }
 .d-inter { font: 800 16px var(--font-body); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
 .d-center { fill: var(--ink); }
+/* Sin calibrar: esfera apagada, para que no parezca que señala un rumbo */
+.dialbox.off { opacity: .2; }
 .cmp-btn { background: var(--sos); color: #FFFFFF; border: none; border-radius: 12px; padding: 14px 22px; font: 800 1.05rem var(--font-body); }
 .cmp-note { font-size: .82rem; color: var(--muted); text-align: center; max-width: 34ch; }
 .cmp-meta { font: 500 .8rem var(--font-data); color: var(--muted); text-align: center; }
-footer { font-size: .76rem; color: var(--muted); }
-footer a { color: inherit; }
 </style>
 </head>
 <body>
@@ -193,9 +194,10 @@ footer a { color: inherit; }
     </button>
   </div>
 
-  <div class="pane" id="pLoc" role="tabpanel" aria-labelledby="tLoc">
+  <!-- Fuera de las pestañas: el aviso se ve también si la app se abre en Brújula o Mapa -->
   <div class="notice" id="notice" hidden></div>
 
+  <div class="pane" id="pLoc" role="tabpanel" aria-labelledby="tLoc">
   <section class="card">
     <div class="coord-head">
       <div class="label">Coordenadas</div>
@@ -216,7 +218,6 @@ footer a { color: inherit; }
     </div>
     <div class="fmt-hint" id="fmtHint"></div>
   </section>
-
 
   <section class="card">
     <div class="label">Dirección aproximada</div>
@@ -250,7 +251,7 @@ footer a { color: inherit; }
         <div class="cmp-deg" id="cDeg">···°</div>
         <div class="cmp-dir" id="cDir">&nbsp;</div>
       </div>
-      <div class="dialbox">
+      <div class="dialbox" id="dialbox">
         <div class="lubber" aria-hidden="true"></div>
         <svg viewBox="-160 -160 320 320" aria-hidden="true"><g id="dial"></g><circle class="d-center" r="5"/></svg>
       </div>
@@ -298,10 +299,10 @@ footer a { color: inherit; }
 <script>
 const $ = id => document.getElementById(id);
 // Versión de la app: súbela a la vez que CACHE en sw.js cada vez que publiques cambios
-const APP_VER = 12;
+const APP_VER = 13;
 $("ver").textContent = "v" + APP_VER;
 let pos = null;           // última posición
-let lastGeo = null;       // última posición con dirección buscada
+let lastGeo = null;       // posición (y nivel de precisión) de la última dirección buscada
 let address = "";
 
 // ---------- Formatos ----------
@@ -380,26 +381,37 @@ const ageTxt = s => s < 120 ? s + " s" : Math.round(s / 60) + " min";
 // ---------- Pintar ----------
 function render() {
   if (!pos) return;
-  const { lat, lon, acc, alt, t } = pos;
+  const { lat, lon, acc, alt } = pos;
   const [l1, l2] = FORMATS[fmt].pair(lat, lon);
   $("dec").innerHTML = `<span>${l1}</span><span>${l2}</span>`;
   $("acc").textContent = `Precisión ±${Math.round(acc)} m${alt != null ? ` · Altitud ${Math.round(alt)} m` : ""}`;
   $("maps").href = `https://www.google.com/maps/search/?api=1&query=${dec(lat)},${dec(lon)}`;
-  const f = $("fix");
-  f.className = "fix " + (acc <= 30 ? "live" : "weak");
-  $("fixTxt").textContent = acc <= 30 ? "GPS activo" : "Precisión baja";
+}
+// Estado del GPS en la cabecera. Una lectura de hace más de 30 s nunca sale como "GPS activo":
+// se avisa y las coordenadas (y el punto del mapa) se ponen en gris para que no parezcan de ahora
+function paintFix() {
+  if (!pos) return;
+  const age = ageSec(), old = age > 30, good = !old && pos.acc <= 30;
+  $("fix").className = "fix " + (good ? "live" : "weak");
+  $("fixTxt").textContent = old ? `Lectura hace ${ageTxt(age)}` : good ? "GPS activo" : "Precisión baja";
+  paintOld();
+}
+function paintOld() {
+  const old = ageSec() > 30;
+  $("dec").classList.toggle("stale", old);
+  if (meCone) meCone.classList.toggle("old", old);
 }
 
 function messageText() {
   if (!pos) return "";
-  const { lat, lon, acc } = pos;
+  const { lat, lon, acc, t } = pos, age = ageSec();
   return [
     "Mi ubicación:",
     `${FORMATS[fmt].pair(lat, lon).join(fmt === "dec" ? ", " : " ")}${fmt === "utm" || fmt === "mgrs" ? " (" + fmt.toUpperCase() + ")" : ""} (±${Math.round(acc)} m)`,
     fmt !== "dec" ? `${dec(lat)}, ${dec(lon)}` : "",
     address ? `Dirección aprox.: ${address}` : "",
     `https://www.google.com/maps/search/?api=1&query=${dec(lat)},${dec(lon)}`,
-    ageSec() > 30 ? `(Última lectura del GPS hace ${ageTxt(ageSec())})` : "",
+    `Hora de la lectura: ${new Date(t).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}${age > 30 ? ` (hace ${ageTxt(age)})` : ""}`,
   ].filter(Boolean).join("\n");
 }
 
@@ -415,8 +427,8 @@ const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "
 // Tipos de vía habituales, para saber si el nombre ya lo lleva delante
 const VIA = /^(calle|avenida|avda|plaza|paseo|carretera|camino|glorieta|ronda|travesia|callejon|pasaje|urbanizacion|barriada|carril|cuesta|muelle|poligono|via|rambla|costanilla|bulevar)\b/i;
 
-async function fromCartoCiudad(lat, lon) {
-  const r = await fetch(`https://www.cartociudad.es/geocoder/api/geocoder/reverseGeocode?lon=${lon}&lat=${lat}`);
+async function fromCartoCiudad(lat, lon, signal) {
+  const r = await fetch(`https://www.cartociudad.es/geocoder/api/geocoder/reverseGeocode?lon=${lon}&lat=${lat}`, { signal });
   if (!r.ok) throw new Error(r.status);
   const j = await r.json();
   if (!j || !j.address) return null;
@@ -427,11 +439,11 @@ async function fromCartoCiudad(lat, lon) {
   return {
     name, number: j.portalNumber && j.portalNumber !== "0" ? String(j.portalNumber) : "",
     town: [j.postalCode, capES(j.poblacion || j.muni)].filter(Boolean).join(" "),
-    region: capES(j.province), postal: j.postalCode || "",
+    region: capES(j.province), postal: j.postalCode || "", townName: capES(j.poblacion || j.muni),
   };
 }
-async function fromOSM(lat, lon) {
-  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=es&zoom=18`);
+async function fromOSM(lat, lon, signal) {
+  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=es&zoom=18`, { signal });
   if (!r.ok) throw new Error(r.status);
   const j = await r.json();
   const a = j.address || {};
@@ -444,27 +456,44 @@ async function fromOSM(lat, lon) {
     townName: a.city || a.town || a.village || a.municipality || "", province: a.province || "",
   };
 }
-let geoSeq = 0, geoBusy = false, geoNext = 0;
+// Con mala precisión no se da calle ni portal, que serían falsos:
+// 0 = dirección completa, 1 = solo la localidad, 2 = nada
+const geoLevel = acc => acc <= 100 ? 0 : acc <= 5000 ? 1 : 2;
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+function clearAddress(t) { address = ""; $("addr").textContent = t; }
+let geoBusy = false, geoNext = 0;
 async function lookupAddress() {
-  if (!pos || geoBusy || Date.now() < geoNext) return;
-  const here = { lat: pos.lat, lon: pos.lon };
-  if (lastGeo && distM(lastGeo, here) < 15) return;
-  // Te has movido: la dirección anterior ya no vale (no se manda en el mensaje)
-  if (lastGeo && address) { address = ""; $("addr").textContent = "Actualizando dirección…"; }
+  if (!pos) return;
+  const here = { lat: pos.lat, lon: pos.lon, level: geoLevel(pos.acc) };
+  const moved = lastGeo ? distM(lastGeo, here) : 0;
+  // La dirección anterior ya no vale: se quita al momento, sin esperar a la búsqueda siguiente
+  if (address && (moved > 50 || lastGeo.level !== here.level)) clearAddress("Actualizando dirección…");
+  if (here.level === 2) {
+    lastGeo = null; clearAddress("La ubicación aún es poco precisa para dar una dirección");
+    return;
+  }
+  if (geoBusy || Date.now() < geoNext) return;
+  if (lastGeo && moved < 15 && lastGeo.level === here.level) return;
+  if (address) clearAddress("Actualizando dirección…");
   lastGeo = here; geoBusy = true;
-  const seq = ++geoSeq;
   // Las dos fuentes a la vez: CartoCiudad da el número oficial,
-  // OpenStreetMap suele dar el nombre con tildes y con el tipo de vía ("Calle Espíritu Santo")
-  const [c, o] = await Promise.allSettled([fromCartoCiudad(here.lat, here.lon), fromOSM(here.lat, here.lon)]);
+  // OpenStreetMap suele dar el nombre con tildes y con el tipo de vía ("Calle Espíritu Santo").
+  // Máximo 8 s; en cuanto una responde, a la otra se la espera solo 2 s más
+  let cc = null, os = null;
+  const ctrl = new AbortController(), limit = setTimeout(() => ctrl.abort(), 8000);
+  const c = fromCartoCiudad(here.lat, here.lon, ctrl.signal).then(v => cc = v, () => null);
+  const o = fromOSM(here.lat, here.lon, ctrl.signal).then(v => os = v, () => null);
+  const grace = p => p.then(v => v ? sleep(2000) : new Promise(() => {}));
+  await Promise.race([Promise.all([c, o]), grace(c), grace(o)]);
+  clearTimeout(limit); ctrl.abort();
   geoBusy = false;
   // Como mínimo 5 s entre búsquedas (OpenStreetMap pide no más de 1 por segundo)
   geoNext = Date.now() + 5000;
-  if (seq !== geoSeq) return;
-  const cc = c.status === "fulfilled" ? c.value : null;
-  const os = o.status === "fulfilled" ? o.value : null;
-  let name = "", number = "", town = "", region = "", src = "";
+  // Mientras respondían te has alejado (o ha cambiado la precisión): esta dirección ya no es la tuya
+  if (distM(here, pos) > 50 || geoLevel(pos.acc) !== here.level) { lastGeo = null; clearAddress("Actualizando dirección…"); return; }
+  let name = "", number = "", town = "", region = "";
   if (cc) {
-    ({ name, number, town, region } = cc); src = "CartoCiudad (IGN)";
+    ({ name, number, town, region } = cc);
     // Si OpenStreetMap tiene la misma calle, se usa su nombre (con tildes y tipo de vía)
     if (os && os.name) {
       const bare = n => norm(n).replace(VIA, "").trim();
@@ -476,18 +505,20 @@ async function lookupAddress() {
     if (os && os.townName) town = [cc.postal, os.townName].filter(Boolean).join(" ");
     if (os && os.province) region = os.province;
   } else if (os) {
-    ({ name, number, town, region } = os); src = "OpenStreetMap";
+    ({ name, number, town, region } = os);
   }
   const street = [name, number].filter(Boolean).join(", ");
-  const text = [street, town, region].filter(Boolean).join(" · ") || os?.full || "";
+  const near = [os?.townName || cc?.townName, region].filter(Boolean).join(" · ");
+  const text = here.level === 1 ? near && "Cerca de " + near
+    : [street, town, region].filter(Boolean).join(" · ") || os?.full || "";
   if (text) {
     address = text;
     $("addr").textContent = address;
-    $("addrMeta").textContent = "Las coordenadas son el dato exacto.";
+    $("addrMeta").textContent = here.level === 1 ? "Con esta precisión no se puede saber la calle." : "Las coordenadas son el dato exacto.";
   } else {
-    lastGeo = null; address = "";
+    lastGeo = null;
     geoNext = Date.now() + 15000;   // sin conexión: no reintentar con cada lectura del GPS
-    $("addr").textContent = "No se pudo obtener la dirección (sin conexión o punto sin calle cercana)";
+    clearAddress("No se pudo obtener la dirección (sin conexión o punto sin calle cercana)");
   }
 }
 
@@ -495,17 +526,19 @@ async function lookupAddress() {
 function showNotice(html, retry) {
   $("notice").innerHTML = html + (retry ? `<br><button type="button" id="retry">Volver a intentarlo</button>` : "");
   $("notice").hidden = false;
-  if (retry) $("retry").onclick = () => { $("notice").hidden = true; start(); };
+  if (retry) $("retry").onclick = () => { hideNotice(); start(); };
+  fitMap();
 }
+function hideNotice() { if (!$("notice").hidden) { $("notice").hidden = true; fitMap(); } }
 let watchId = null;
 function start() {
   if (!("geolocation" in navigator)) { showNotice("<b>Este navegador no permite usar la ubicación.</b>Ábrela en Safari."); return; }
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
-  $("fixTxt").textContent = "Buscando GPS…";
+  $("fix").className = "fix"; $("fixTxt").textContent = "Buscando GPS…";
   watchId = navigator.geolocation.watchPosition(p => {
-    $("notice").hidden = true;
+    hideNotice();
     pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, t: p.timestamp };
-    render(); lookupAddress(); placeMe(false);
+    render(); paintFix(); lookupAddress(); placeMe(false);
   }, err => {
     // Con posición ya conocida, un "timeout" solo significa que no hay lectura nueva: el reloj ya avisa
     if (err.code === 3 && pos) return;
@@ -518,7 +551,7 @@ function start() {
 
 // ---------- Acciones ----------
 let toastT = 0;
-function toast(t) { $("toast").textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { $("toast").textContent = ""; }, 2500); }
+function toast(t, ms = 2500) { $("toast").textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { $("toast").textContent = ""; }, ms); }
 $("copy").onclick = async () => {
   if (!pos) return toast("Aún no hay ubicación");
   try { await navigator.clipboard.writeText(messageText()); toast("Ubicación copiada"); }
@@ -539,18 +572,12 @@ function tick() {
   const now = new Date();
   $("fixDate").textContent = now.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
   $("fixTime").textContent = now.toLocaleTimeString("es-ES");
-  // Si el GPS lleva más de 30 s sin dar una lectura nueva, se avisa
-  // y las coordenadas se ponen en gris para que no parezcan de ahora
   if (pos) {
-    const age = ageSec();
-    $("dec").classList.toggle("stale", age > 30);
-    if (age > 30) { $("fix").className = "fix weak"; $("fixTxt").textContent = `Última lectura hace ${ageTxt(age)}`; }
+    if (ageSec() > 30) paintFix(); else paintOld();
     // Quieto, el iPhone casi no da lecturas nuevas: así la dirección se reintenta igualmente
     lookupAddress();
   }
 }
-tick();
-setInterval(tick, 1000);
 
 $("fmt").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -559,28 +586,26 @@ $("fmt").addEventListener("click", e => {
   paintFmt(); render();
 });
 paintFmt();
-start();
 // Al volver a la app, se reactiva el GPS
 // y al salir se apaga para no gastar batería
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) start();
+  if (!document.hidden) { start(); tick(); keepAwake(); }
   else if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
 });
-
-
 
 // ---------- Mapa sin conexión ----------
 // Datos: OpenFreeMap (OpenStreetMap) para carreteras, pueblos y picos; relieve de Terrain Tiles (AWS).
 // Todo se guarda en el móvil en una base de datos aparte (IndexedDB), no en la caché de la app:
 // Safari lee la caché ENTERA cada vez que se abre la app, y con 300 MB de mapa tardaba segundos en arrancar.
 const ML_VER = "5.24.0";
-const ML_JS = `https://unpkg.com/maplibre-gl@${ML_VER}/dist/maplibre-gl.js`;
-const ML_CSS = `https://unpkg.com/maplibre-gl@${ML_VER}/dist/maplibre-gl.css`;
+// El programa del mapa (MapLibre) va con la app; al cambiar de versión, cambia también los nombres en sw.js
+const ML_JS = `maplibre-gl-${ML_VER}.js`, ML_CSS = `maplibre-gl-${ML_VER}.css`;
 const VEC = "https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf";
 const DEM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 const VEC_MAX = 11, DEM_MAX = 8;
 const MAP_VER = 3;   // 3 = guardado en base de datos (antes, en la caché)
+const AREA_VER = 2;  // 2 = con Melilla. Al ampliar AREAS, súbelo: quien ya tenga el mapa solo baja lo que falta
 // Base de datos del mapa: cada pieza se guarda con su dirección como clave
 const DB_NAME = "mapa", DB_STORE = "t";
 let dbP = null;
@@ -588,19 +613,21 @@ function mapDB() {
   return dbP || (dbP = new Promise((ok, ko) => {
     const r = indexedDB.open(DB_NAME, 1);
     r.onupgradeneeded = () => r.result.createObjectStore(DB_STORE);
-    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbP = null; }; ok(d); };
+    r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbP = null; }; d.onclose = () => { dbP = null; }; ok(d); };
     r.onerror = () => { dbP = null; ko(r.error); };
   }));
 }
+// Si la conexión con la base de datos se ha cerrado, se abre otra vez y se reintenta
 function mapTx(mode, fn) {
-  return mapDB().then(d => new Promise((ok, ko) => {
+  const run = () => mapDB().then(d => new Promise((ok, ko) => {
     const tx = d.transaction(DB_STORE, mode); let res;
     const q = fn(tx.objectStore(DB_STORE)); if (q) q.onsuccess = () => { res = q.result; };
-    tx.oncomplete = () => ok(res); tx.onerror = tx.onabort = () => ko(tx.error);
+    tx.oncomplete = () => ok(res); tx.onerror = tx.onabort = e => ko(tx.error || e.target.error);
   }));
+  return run().catch(e => { if (e && e.name === "QuotaExceededError") throw e; dbP = null; return run(); });
 }
-// Zonas: península + Baleares, y Canarias
-const AREAS = [[-9.6, 35.8, 4.6, 43.95], [-18.3, 27.5, -13.3, 29.5]];
+// Zonas: península + Baleares (y Ceuta), Canarias, y Melilla con los peñones y Chafarinas
+const AREAS = [[-9.6, 35.8, 4.6, 43.95], [-18.3, 27.5, -13.3, 29.5], [-4.4, 35.1, -2.3, 35.8]];
 const t2x = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z);
 const t2y = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z); };
 function tileUrls() {
@@ -611,10 +638,21 @@ function tileUrls() {
   add(VEC, 0, VEC_MAX); add(DEM, 0, DEM_MAX);
   for (const f of ["Noto Sans Regular", "Noto Sans Bold"]) for (const r of ["0-255", "256-511"])
     out.add(GLYPHS.replace("{fontstack}", encodeURIComponent(f)).replace("{range}", r));
-  out.add(ML_JS); out.add(ML_CSS);
   return [...out];
 }
+// Piezas sin las que el mapa no sirve: las letras y las vistas generales
+const essential = u => u.includes("/fonts/") || /\/latest\/[0-5]\//.test(u);
 
+// Círculo de precisión del GPS alrededor de tu punto, en metros reales
+function accArea() {
+  const features = [];
+  if (pos) {
+    const kLat = pos.acc / 111320, kLon = kLat / Math.cos(pos.lat * Math.PI / 180), ring = [];
+    for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; ring.push([pos.lon + kLon * Math.sin(a), pos.lat + kLat * Math.cos(a)]); }
+    features.push({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring] } });
+  }
+  return { type: "FeatureCollection", features };
+}
 const NAME = ["coalesce", ["get", "name:es"], ["get", "name"]];
 function mapStyle(dark) {
   const C = dark ? {
@@ -632,6 +670,7 @@ function mapStyle(dark) {
     sources: {
       v: { type: "vector", tiles: [VEC], minzoom: 0, maxzoom: VEC_MAX, attribution: "© OpenStreetMap · OpenFreeMap" },
       dem: { type: "raster-dem", tiles: [DEM], tileSize: 256, maxzoom: DEM_MAX, encoding: "terrarium", attribution: "Relieve: Terrain Tiles" },
+      acc: { type: "geojson", data: accArea() },
     },
     layers: [
       { id: "fondo", type: "background", paint: { "background-color": C.bg } },
@@ -660,6 +699,8 @@ function mapStyle(dark) {
       { id: "ciudades", type: "symbol", source: "v", "source-layer": "place", filter: ["match", ["get", "class"], ["city"], true, false],
         layout: { "text-field": NAME, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 5, 12, 12, 18], "text-padding": 4 },
         paint: { "text-color": C.text, "text-halo-color": C.halo, "text-halo-width": 2.4 } },
+      { id: "precision", type: "fill", source: "acc", paint: { "fill-color": "#3B74C4", "fill-opacity": 0.14 } },
+      { id: "precision-borde", type: "line", source: "acc", paint: { "line-color": "#3B74C4", "line-width": 1.5, "line-opacity": 0.6 } },
     ],
   };
 }
@@ -667,11 +708,10 @@ const darkMQ = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => darkMQ.matches;
 darkMQ.addEventListener("change", () => { if (map) map.setStyle(mapStyle(isDark())); });
 
-
 // El mapa ocupa justo el alto que queda libre, para ver toda la pestaña sin deslizar
 function fitMap() {
   const mb = $("mapbox"); if (!mb || $("pMap").hidden) return;
-  const extra = document.documentElement.scrollHeight - mb.offsetHeight;
+  const extra = document.body.offsetHeight - mb.offsetHeight;   // body mide lo que ocupa el contenido, no la pantalla
   const h = Math.max(300, Math.floor(window.innerHeight - extra));
   if (Math.abs(mb.offsetHeight - h) > 1) { mb.style.height = h + "px"; if (map) map.resize(); }
 }
@@ -682,14 +722,21 @@ function loadMapLibre() {
   if (window.maplibregl) return Promise.resolve();
   if (mlLoading) return mlLoading;
   mlLoading = new Promise((ok, ko) => {
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.crossOrigin = "anonymous"; l.href = ML_CSS; document.head.appendChild(l);
-    const sc = document.createElement("script"); sc.crossOrigin = "anonymous"; sc.src = ML_JS; sc.onload = ok; sc.onerror = () => { mlLoading = null; ko(); }; document.head.appendChild(sc);
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = ML_CSS; document.head.appendChild(l);
+    const sc = document.createElement("script"); sc.src = ML_JS; sc.onload = ok; sc.onerror = () => { mlLoading = null; l.remove(); sc.remove(); ko(); }; document.head.appendChild(sc);
   });
   return mlLoading;
 }
 function mapMsg(t) { $("mMsg").textContent = t || ""; $("mMsg").hidden = !t; }
-let mapOn = false;
-async function openMap() {
+// Sin conexión y sin piezas guardadas el fondo sale vacío: se explica por qué
+let tileFail = false;
+function checkTiles() {
+  const empty = tileFail && !map.queryRenderedFeatures().some(f => f.source === "v");
+  mapMsg(empty ? "No hay mapa guardado de esta zona y no se puede descargar ahora. Solo falta el fondo: tu posición no depende de él." : "");
+}
+function reloadTiles() { if (map && tileFail) { tileFail = false; mapMsg(""); map.refreshTiles("v"); map.refreshTiles("dem"); } }
+addEventListener("online", reloadTiles);
+function openMap() {
   paintDl(); fitMap();
   if (map) map.resize();
 }
@@ -698,28 +745,37 @@ async function activateMap() {
   $("mActivate").disabled = true;
   await enableCompass();
   try { await loadMapLibre(); }
-  catch { $("mActivate").disabled = false; mapMsg("Para ver el mapa la primera vez hace falta internet. Ábrelo con cobertura y pulsa «Descargar» para tenerlo siempre."); return; }
-  mapMsg(""); mapOn = true;
+  catch { $("mActivate").disabled = false; mapMsg("No se pudo cargar el programa del mapa. Abre la app con internet y vuelve a intentarlo."); return; }
+  mapMsg("");
   $("mGate").hidden = true; $("map").style.visibility = "visible"; $("mCenter").hidden = false;
-  map = new maplibregl.Map({
-    container: "map", style: mapStyle(isDark()), center: pos ? [pos.lon, pos.lat] : [-4, 40], zoom: pos ? 11 : 5,
-    minZoom: 4, maxZoom: 15, attributionControl: { compact: true }, pitchWithRotate: false, dragRotate: false,
-  });
+  try {
+    map = new maplibregl.Map({
+      container: "map", style: mapStyle(isDark()), center: pos ? [pos.lon, pos.lat] : [-4, 40], zoom: pos ? 11 : 5,
+      minZoom: 4, maxZoom: 15, attributionControl: { compact: true }, pitchWithRotate: false, dragRotate: false,
+    });
+  } catch {   // sin WebGL (por ejemplo, desactivado por seguridad) no hay mapa
+    map = null; $("map").replaceChildren(); $("map").style.visibility = "";
+    $("mGate").hidden = false; $("mCenter").hidden = true; $("mActivate").disabled = false;
+    mapMsg("Este dispositivo no puede dibujar el mapa. Tus coordenadas siguen en la pestaña Ubicación."); return;
+  }
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
   map.on("dragstart", () => { follow = false; $("mCenter").classList.remove("on"); });
   map.on("load", () => { placeMe(true); document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"); });
+  map.on("error", e => { if (e.sourceId === "v") tileFail = true; });
+  map.on("idle", checkTiles);
   $("mCenter").classList.add("on");
   if (cmpOn) setTimeout(() => {
     if (gotReading) return;
-    const t = "Este dispositivo no tiene brújula: no se puede mostrar hacia dónde miras.";
-    mapMsg(t); setTimeout(() => { if ($("mMsg").textContent === t) mapMsg(""); }, 4000);
+    toast("Este dispositivo no tiene brújula: no se puede mostrar hacia dónde miras.", 4000);
   }, 3500);
 }
 $("mActivate").onclick = activateMap;
 function placeMe(jump) {
   if (!map || !pos) return;
+  map.getSource("acc")?.setData(accArea());
   if (!meMarker) {
+    jump = true;   // primera posición con el mapa ya abierto: acercarse a ella
     // Tu posición: círculo azul con una punta que señala hacia donde miras (centro del círculo = donde estás)
     const el = document.createElement("div"); el.className = "me";
     el.innerHTML = `<svg viewBox="-28 -28 56 56" aria-hidden="true">
@@ -728,6 +784,7 @@ function placeMe(jump) {
       <circle r="5" fill="#FFFFFF"/></svg>`;
     meCone = el;
     meMarker = new maplibregl.Marker({ element: el }).setLngLat([pos.lon, pos.lat]).addTo(map);
+    paintOld(); kick();
   } else meMarker.setLngLat([pos.lon, pos.lat]);
   if (follow) map.jumpTo({ center: [pos.lon, pos.lat], zoom: jump ? Math.max(map.getZoom(), 11) : map.getZoom() });
 }
@@ -741,9 +798,10 @@ function paintDl() {
   const i = dlInfo();
   $("dlBtn").hidden = false;
   if (i && i.done && i.v === MAP_VER) {
+    const all = i.a === AREA_VER;
     $("dlState").textContent = "Guardado en el móvil ✓";
-    $("dlMeta").textContent = `${fmtMB(i.bytes)} · ${new Date(i.date).toLocaleDateString("es-ES")} · Funciona sin conexión en toda España`;
-    $("dlBtn").textContent = "Actualizar"; $("dlDel").hidden = false;
+    $("dlMeta").textContent = `${fmtMB(i.bytes)} · ${new Date(i.date).toLocaleDateString("es-ES")} · ` + (all ? "Funciona sin conexión en toda España" : "Falta Melilla: pulsa «Completar» (descarga pequeña)");
+    $("dlBtn").textContent = all ? "Actualizar" : "Completar"; $("dlDel").hidden = false;
   } else {
     const old = i && (i.v || 0) < MAP_VER;
     const half = !old && i && i.got;
@@ -752,63 +810,101 @@ function paintDl() {
     $("dlMeta").textContent = old ? "El mapa se guarda ahora de otra forma para que la app abra al instante. Descárgalo otra vez (unos 300 MB). Mejor con wifi."
       : "España entera: carreteras (también las locales), pueblos, picos y relieve. Unos 300 MB. Mejor con wifi.";
   }
+  if (dlNote) $("dlMeta").textContent = dlNote;
   fitMap();
 }
-let downloading = false;
+let downloading = false, wake = null;
+let dlNote = "";   // por qué no se completó la última descarga; se mantiene al cambiar de pestaña
+// Pantalla encendida durante la descarga: si el móvil se bloquea, se corta
+async function keepAwake() {
+  if (!downloading || !navigator.wakeLock) return;
+  try { const w = await navigator.wakeLock.request("screen"); if (downloading) wake = w; else w.release(); } catch {}
+}
+// El programa del mapa tiene que estar en la copia de la app para abrirlo sin conexión
+async function programSaved() {
+  try {
+    for (const u of [ML_JS, ML_CSS]) if (!await caches.match(u)) await (await caches.open("donde-estoy-v" + APP_VER)).add(u);
+    return true;
+  } catch { return false; }
+}
 async function download(refresh) {
   if (downloading) return;
   if (!("indexedDB" in window)) { toast("Este navegador no permite guardar el mapa"); return; }
   if (!navigator.onLine) { toast("Necesitas internet para descargar el mapa"); return; }
-  downloading = true; $("dlBtn").disabled = true; $("dlBar").hidden = false; fitMap();
+  downloading = true; dlNote = ""; $("dlBtn").disabled = true; $("dlDel").hidden = true;
+  $("dlFill").style.width = "0"; $("dlBar").hidden = false; fitMap();
+  keepAwake();
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
-  let have;
-  try { have = new Set(refresh ? [] : await mapTx("readonly", s => s.getAllKeys())); }
-  catch { downloading = false; $("dlBtn").disabled = false; $("dlBar").hidden = true; toast("No se pudo abrir el almacenamiento del móvil"); return; }
-  const urls = tileUrls();
-  let done = 0, bytes = 0, fails = 0;
-  const prev = dlInfo(); if (prev && !refresh && (prev.v || 0) >= MAP_VER) bytes = prev.bytes || 0;
-  $("dlState").textContent = "Descargando…";
+  const finish = () => {
+    downloading = false; $("dlBtn").disabled = false; $("dlBar").hidden = true;
+    if (wake) { wake.release().catch(() => {}); wake = null; }
+    paintDl();
+  };
+  const saved = new Set();   // piezas que ya están en el móvil
+  try { if (!refresh) for (const k of await mapTx("readonly", s => s.getAllKeys())) saved.add(k); }
+  catch { finish(); toast("No se pudo abrir el almacenamiento del móvil"); return; }
+  const urls = tileUrls(), prev = dlInfo();
+  // Un mapa completo sigue valiendo mientras se actualiza o se amplía: solo se cambia su ficha al terminar bien
+  const keep = !!(prev && prev.done && prev.v === MAP_VER);
+  let done = 0, missing = 0, full = false, failed = [];
+  let bytes = prev && !refresh && prev.v === MAP_VER ? prev.bytes || 0 : 0;
+  $("dlState").textContent = keep ? "Actualizando…" : "Descargando…";
   // Las piezas se guardan de 40 en 40 en una sola escritura: mucho más rápido que una a una
-  let next = 0, pending = [];
+  let pending = [];
   const flush = async () => {
     if (!pending.length) return;
     const batch = pending; pending = [];
-    try { await mapTx("readwrite", s => { for (const [k, v] of batch) s.put(v, k); }); }
-    catch { fails += batch.length; }
+    try {
+      await mapTx("readwrite", s => { for (const [k, v] of batch) s.put(v, k); });
+      for (const [k, v] of batch) { saved.add(k); bytes += v.b.byteLength; }
+    } catch { full = true; }   // no cabe (o no deja escribir): no tiene sentido seguir descargando
   };
-  async function worker() {
-    while (next < urls.length) {
-      const u = urls[next++];
-      if (!have.has(u)) try {
-        const r = await fetch(u, { mode: "cors", cache: "no-store" });
-        if (r.ok) {
-          const b = await r.arrayBuffer(); bytes += b.byteLength;
-          pending.push([u, { b, t: r.headers.get("Content-Type") || "" }]);
-          if (pending.length >= 40) await flush();
+  const pass = async list => {
+    let next = 0;
+    const worker = async () => {
+      while (next < list.length && !full) {
+        const u = list[next++];
+        if (!saved.has(u)) try {
+          const r = await fetch(u, { mode: "cors", cache: "no-store" });
+          if (r.ok && r.status !== 204) {
+            pending.push([u, { b: await r.arrayBuffer(), t: r.headers.get("Content-Type") || "" }]);
+            if (pending.length >= 40) await flush();
+          }
+          else if (r.status === 404 || r.status === 204) missing++;   // esa pieza no existe en el servidor
+          else failed.push(u);
+        } catch { failed.push(u); }
+        done++;
+        if (done % 20 === 0 || done === urls.length) {
+          const pc = Math.min(100, done / urls.length * 100);
+          $("dlFill").style.width = pc.toFixed(1) + "%";
+          $("dlMeta").textContent = `${Math.round(pc)} % · ${fmtMB(bytes)} descargados`;
+          if (!keep) try { localStorage.setItem("de_mapa", JSON.stringify({ got: true, done: false, bytes, v: MAP_VER })); } catch {}
         }
-        else if (r.status !== 404 && r.status !== 204) fails++;
-      } catch { fails++; }
-      done++;
-      if (done % 20 === 0 || done === urls.length) {
-        $("dlFill").style.width = (done / urls.length * 100).toFixed(1) + "%";
-        $("dlMeta").textContent = `${Math.round(done / urls.length * 100)} % · ${fmtMB(bytes)} descargados`;
-        try { localStorage.setItem("de_mapa", JSON.stringify({ got: true, done: false, bytes, v: MAP_VER })); } catch {}
       }
-    }
-  }
-  await Promise.all(Array.from({ length: 6 }, worker));
-  await flush();
-  const ok = fails < urls.length * 0.02;
-  try { localStorage.setItem("de_mapa", JSON.stringify({ got: true, done: ok, bytes, date: Date.now(), v: MAP_VER })); } catch {}
-  downloading = false; $("dlBtn").disabled = false; $("dlBar").hidden = true;
-  paintDl();
-  if (!ok) { $("dlMeta").textContent = `Faltan partes (${fails} fallos de conexión). Pulsa «Continuar» con buena cobertura.`; }
-  else toast("Mapa guardado: funciona sin conexión");
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    await flush();
+  };
+  await pass(urls);
+  // Pocos fallos sueltos: se reintentan una vez
+  if (!full && failed.length && failed.length < urls.length * 0.1) { const again = failed; failed = []; await pass(again); }
+  // Solo se da por guardado si está todo: ningún fallo, lo imprescindible dentro y el programa del mapa
+  const broken = missing > urls.length / 2 || urls.some(u => essential(u) && !saved.has(u));
+  const ok = !full && !failed.length && !broken && await programSaved();
+  if (ok || !keep) try { localStorage.setItem("de_mapa", JSON.stringify({ got: true, done: ok, bytes, date: Date.now(), v: MAP_VER, a: AREA_VER })); } catch {}
+  if (!ok) dlNote = (full ? "No se pudo guardar: comprueba que queda espacio libre en el móvil."
+    : failed.length ? `Faltan ${failed.length} piezas por fallos de conexión.`
+    : broken ? "El servidor del mapa no ha dado todas las piezas. Prueba más tarde."
+    : "No se pudo guardar el programa del mapa.")
+    + (keep ? " Sigue guardado el mapa que ya tenías." : full || broken ? "" : " Pulsa «Continuar» con buena cobertura.");
+  finish();
+  reloadTiles();
+  if (ok) toast("Mapa guardado: funciona sin conexión");
 }
-$("dlBtn").onclick = () => { const i = dlInfo(); download(!!(i && i.done && i.v === MAP_VER)); };
+$("dlBtn").onclick = () => { const i = dlInfo(); download(!!(i && i.done && i.v === MAP_VER && i.a === AREA_VER)); };
 $("dlDel").onclick = async () => {
   if (downloading) return;
-  try { await mapTx("readwrite", s => s.clear()); localStorage.removeItem("de_mapa"); } catch {}
+  try { await mapTx("readwrite", s => s.clear()); localStorage.removeItem("de_mapa"); dlNote = ""; } catch {}
   paintDl(); toast("Mapa borrado del móvil");
 };
 
@@ -820,6 +916,7 @@ function showTab(t) {
   try { localStorage.setItem("de_tab", t); } catch {}
   if (t === "cmp") autoCompass();
   if (t === "map") openMap();
+  kick();
 }
 $("tLoc").onclick = () => showTab("loc");
 $("tCmp").onclick = () => showTab("cmp");
@@ -843,22 +940,44 @@ $("tMap").onclick = () => showTab("map");
 })();
 const PUNTOS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
 const NOMBRES = { N: "Norte", E: "Este", S: "Sur", O: "Oeste", NE: "Noreste", SE: "Sureste", SO: "Suroeste", NO: "Noroeste" };
+const CMP_NOTE = $("cNote").textContent;
 let shown = null, target = null, cmpOn = false, gotReading = false;
-function onHeading(h) {
+// acc: margen en grados que da el iPhone; negativo = sin calibrar, y entonces el rumbo no vale
+function onHeading(h, acc) {
   if (h == null || isNaN(h)) return;
   gotReading = true;
+  const bad = acc != null && acc < 0;
+  const meta = bad ? "Sin calibrar" : "Norte magnético" + (acc > 0 ? ` · ±${Math.round(acc)}°` : "");
+  if ($("cMeta").textContent !== meta) {
+    $("cMeta").textContent = meta;
+    $("cNote").textContent = bad ? "Brújula sin calibrar: aléjate de metales y mueve el móvil dibujando un ocho en el aire."
+      : acc > 20 ? "Precisión baja: aléjate de imanes y metales y mueve el móvil dibujando un ocho." : CMP_NOTE;
+  }
+  $("dialbox").classList.toggle("off", bad);
+  if (bad) {
+    target = shown = lastDeg = lastCone = null;
+    $("cDeg").textContent = "···°"; $("cDir").textContent = "\u00a0";
+    if (meCone) meCone.classList.remove("has-dir");
+    return;
+  }
   target = (h + 360) % 360;
-  if (shown == null) shown = target;
+  if (shown == null) { shown = target; dialSet = false; }
+  kick();
 }
 // Suavizado: gira por el camino corto (de 359° a 1° no da la vuelta entera)
-let lastDeg = null, lastCone = null, dialSet = false;
+let lastDeg = null, lastCone = null, dialSet = false, animOn = false;
+// Solo se anima con la brújula o el mapa a la vista y mientras algo se mueva: en Ubicación no gasta batería
+const animNeeded = () => target != null && !document.hidden && !($("pCmp").hidden && $("pMap").hidden);
+function kick() { if (!animOn && animNeeded()) { animOn = true; requestAnimationFrame(animate); } }
 function animate() {
-  if (target != null && !document.hidden) {
+  animOn = false;
+  if (animNeeded()) {
     if (!$("pCmp").hidden) {
       const d = ((target - shown + 540) % 360) - 180;
       if (!dialSet || Math.abs(d) > 0.05) {
         dialSet = true;
         shown = (shown + d * 0.18 + 360) % 360;
+        kick();
         $("dial").setAttribute("transform", `rotate(${(-shown).toFixed(2)})`);
       }
       const deg = Math.round(target) % 360;
@@ -880,9 +999,7 @@ function animate() {
       }
     }
   }
-  requestAnimationFrame(animate);
 }
-requestAnimationFrame(animate);
 function screenAngle() { return (screen.orientation && screen.orientation.angle) || window.orientation || 0; }
 function startCompass() {
   if (cmpOn) return; cmpOn = true;
@@ -893,7 +1010,7 @@ function startCompass() {
     addEventListener("deviceorientationabsolute", e => { if (e.alpha != null) onHeading(360 - e.alpha + screenAngle()); });
   } else {
     addEventListener("deviceorientation", e => {
-      if (e.webkitCompassHeading != null) onHeading(e.webkitCompassHeading + screenAngle());   // iPhone
+      if (e.webkitCompassHeading != null) onHeading(e.webkitCompassHeading + screenAngle(), e.webkitCompassHeading < 0 ? -1 : e.webkitCompassAccuracy);   // iPhone
       else if (e.absolute && e.alpha != null) onHeading(360 - e.alpha + screenAngle());
     });
   }
@@ -916,6 +1033,11 @@ function autoCompass() {
   if (!needsPermission) startCompass();
 }
 $("cOn").onclick = enableCompass;
+
+// ---------- Arranque ----------
+tick();
+setInterval(tick, 1000);
+start();
 try { const t = localStorage.getItem("de_tab"); if (t === "cmp" || t === "map") showTab(t); } catch {}
 
 // Modo sin conexión: guarda una copia de la app para abrirla sin cobertura
