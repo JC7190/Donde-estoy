@@ -22,7 +22,7 @@
   --line: rgba(60,60,67,.18); --glass: rgba(255,255,255,.96); --shadow: 0 6px 24px rgba(0,0,0,.16);
   --blue: #0064CF; --blue-btn: #0068D6; --sos: #DB261C; --red-text: #C4000F;
   --green: #34C759; --green-text: #1B6E35; --warn: #FF9500; --warn-text: #8A4B00;
-  --nav-b: calc(10px + max(4px, env(safe-area-inset-bottom, 0px) - 8px));   /* de la barra de pestañas al borde */
+  --nav-b: max(12px, env(safe-area-inset-bottom, 0px) - 10px);   /* de la barra de pestañas al borde */
   --nav-t: calc(var(--nav-b) + 64px);                                      /* alto total que ocupa la barra */
   --font: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
@@ -41,13 +41,13 @@ html, body { margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--bg); color: var(--ink); font: 16px/1.4 var(--font); -webkit-tap-highlight-color: transparent;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(var(--nav-t) + 14px) max(16px, env(safe-area-inset-left, 0px));
+  padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(var(--nav-t) + 8px) max(16px, env(safe-area-inset-left, 0px));
 }
-.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px; }
 h1 { font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; margin: 0; white-space: nowrap; }
 .fix { font-size: .9rem; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tick); flex: none; }
@@ -57,36 +57,37 @@ h1 { font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; font-weight: 7
 .fix.weak .dot { background: var(--warn); }
 #fixAcc { display: none; }
 
-.card { background: var(--card); border-radius: 22px; padding: 16px 18px; min-width: 0; }
+.card { background: var(--card); border-radius: 22px; padding: 14px 18px; min-width: 0; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .label { font-size: .88rem; font-weight: 500; color: var(--muted); }
 .stamp { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .meta { font-size: .85rem; color: var(--muted); }
 
 /* Ubicación */
-.coords { font-size: clamp(1.6rem, 8.6vw, 2.25rem); line-height: 1.14; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 8px 0 12px; white-space: nowrap; }
+.coords { font-size: clamp(1.6rem, 8.6vw, 2.25rem); line-height: 1.14; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 4px 0 8px; white-space: nowrap; }
 .coords.dec { font-size: clamp(2.4rem, 13vw, 3.3rem); line-height: 1.08; letter-spacing: -.035em; }
 .coords span { display: block; }
 .coords.stale { color: var(--muted); opacity: .7; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .facts b { display: block; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.fmt { display: flex; background: var(--fill); border-radius: 11px; padding: 3px; margin-top: 14px; }
+.fmt { display: flex; background: var(--fill); border-radius: 11px; padding: 3px; margin-top: 10px; }
 .fmt button { flex: 1 1 auto; min-width: 0; padding: 9px 3px; border-radius: 9px; font-size: clamp(.76rem, 3.5vw, .86rem); font-weight: 500; }
 .fmt button[aria-pressed="true"] { background: var(--seg-on); font-weight: 600; box-shadow: 0 1px 5px rgba(0,0,0,.18); }
-.fmt-hint { font-size: .8rem; color: var(--muted); margin-top: 8px; }
+.fmt-hint { font-size: .8rem; color: var(--muted); margin-top: 6px; }
 .address { font-size: 1.3rem; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; margin-top: 3px; }
 .address.msg { font-size: 1rem; font-weight: 500; letter-spacing: 0; }
 .addr-sub { font-size: .98rem; overflow-wrap: anywhere; }
-#addrMeta { margin-top: 4px; }
+#addrMeta { margin-top: 2px; }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .btn { display: flex; flex-direction: column; align-items: center; gap: 5px; background: var(--card); color: var(--blue); border-radius: 18px;
-  padding: 12px 4px 11px; font-size: .88rem; font-weight: 600; text-align: center; text-decoration: none; }
+  padding: 9px 4px; font-size: .88rem; font-weight: 600; text-align: center; text-decoration: none; }
 .btn svg { width: 25px; height: 25px; }
 /* El 112 se queda siempre a la vista sobre las pestañas, también en pantallas pequeñas */
-.call { position: sticky; bottom: calc(var(--nav-t) + 10px); z-index: 4; display: flex; align-items: center; justify-content: center; gap: 11px;
-  min-height: 64px; border-radius: 21px; background: var(--sos); color: #FFFFFF; font-size: 1.4rem; font-weight: 700; letter-spacing: -.015em; text-decoration: none; box-shadow: 0 0 0 6px var(--bg); }
+.call { position: sticky; bottom: calc(var(--nav-t) + 40px); z-index: 4; display: flex; align-items: center; justify-content: center; gap: 11px;
+  min-height: 58px; border-radius: 20px; background: var(--sos); color: #FFFFFF; font-size: 1.4rem; font-weight: 700; letter-spacing: -.015em; text-decoration: none; box-shadow: 0 0 0 6px var(--bg), 0 10px 0 6px var(--bg); }
 .call svg { width: 26px; height: 26px; }
-.radio { display: flex; justify-content: space-between; gap: 10px; padding: 0 6px; font-size: .82rem; color: var(--muted); }
+/* El canal 16 también se queda a la vista, justo encima de las pestañas */
+.radio { position: sticky; bottom: calc(var(--nav-t) + 8px); z-index: 4; min-height: 22px; align-items: center; display: flex; justify-content: space-between; gap: 10px; padding: 0 6px; font-size: .82rem; color: var(--muted); }
 .radio b { color: var(--ink); font-weight: 600; }
 .ver { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
@@ -99,20 +100,27 @@ h1 { font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; font-weight: 7
 .toast:empty { display: none; }
 
 /* Pestañas flotantes, con el fondo liso por detrás para que no asome el texto al deslizar */
-body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto 0 0; height: calc(var(--nav-t) + 12px); background: linear-gradient(transparent, var(--bg) 14px); pointer-events: none; }
+body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto 0 0; height: calc(var(--nav-t) + 40px); background: linear-gradient(transparent, var(--bg) 10px); pointer-events: none; }
 .tabs { position: fixed; z-index: 10; bottom: var(--nav-b); left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); height: 64px;
   display: flex; padding: 4px; border-radius: 32px; background: var(--glass); box-shadow: inset 0 0 0 .5px var(--line), var(--shadow); }
 .tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 28px; font-size: .72rem; font-weight: 600; }
 .tabs button svg { width: 25px; height: 25px; }
 .tabs button[aria-selected="true"] { background: var(--fill); color: var(--blue); }
-.pane { display: flex; flex-direction: column; gap: 12px; }
+.pane { display: flex; flex-direction: column; gap: 10px; }
+
+/* iPhone pequeños: un poco más compacto para que quepa todo */
+@media (max-height: 780px) {
+  .wrap, .pane { gap: 8px; }
+  .card { padding-block: 12px; }
+  .coords.dec { font-size: clamp(2.4rem, 11.8vw, 3.3rem); }
+}
 
 /* Brújula */
 #pCmp { align-items: center; }
 .cmp-read { text-align: center; }
 .cmp-deg { font-size: clamp(3.6rem, 21vw, 5.4rem); line-height: 1; font-weight: 300; letter-spacing: -.04em; font-variant-numeric: tabular-nums; text-indent: .28em; }
 .cmp-dir { font-size: 1.3rem; font-weight: 600; color: var(--muted); }
-.dialbox { width: min(100%, 370px, max(230px, 100vh - 430px)); }
+.dialbox { width: min(100%, 370px, max(230px, 100vh - 460px)); }
 .dialbox svg { width: 100%; display: block; }
 .d-tick { stroke: var(--tick); stroke-width: 1.5; stroke-linecap: round; }
 .d-tick.big { stroke: var(--ink); stroke-width: 2.6; }
@@ -127,13 +135,13 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
 .dialbox.off { opacity: .2; }
 .cmp-btn { background: var(--blue-btn); color: #FFFFFF; border-radius: 99px; padding: 15px 28px; font-size: 1.1rem; font-weight: 600; }
 .cmp-info { align-self: stretch; padding-block: 12px; }
-.cmp-note { font-size: .9rem; color: var(--muted); text-align: center; max-width: 36ch; }
+.cmp-note { font-size: .9rem; color: var(--muted); text-align: center; max-width: 44ch; }
 
 /* Mapa a pantalla completa: lo demás flota encima */
 .mapbox { position: fixed; inset: 0; background: var(--bg); }
 #map { position: absolute; inset: 0; visibility: hidden; }
 .on-map header, .on-map .notice { position: relative; z-index: 3; }
-.on-map header { width: max-content; max-width: calc(100% - 44px); padding: 0 16px; border-radius: 22px; background: var(--glass); box-shadow: var(--shadow); }
+.on-map header { min-height: 44px; width: max-content; max-width: calc(100% - 44px); padding: 0 16px; border-radius: 22px; background: var(--glass); box-shadow: var(--shadow); }
 .on-map h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .on-map #fixAcc { display: inline; color: var(--muted); font-weight: 500; }
 .on-map .radio { display: none; }
@@ -315,7 +323,7 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
 <script>
 const $ = id => document.getElementById(id);
 // Versión de la app: súbela a la vez que CACHE en sw.js cada vez que publiques cambios
-const APP_VER = 14;
+const APP_VER = 15;
 $("ver").textContent = "v" + APP_VER;
 let pos = null;           // última posición
 let lastGeo = null;       // posición (y nivel de precisión) de la última dirección buscada
