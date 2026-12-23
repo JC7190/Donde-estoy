@@ -2,10 +2,8 @@
 // Se abre siempre con la copia guardada (rápido y sin cobertura);
 // la versión nueva se baja por detrás y se ve en la siguiente apertura.
 // Al publicar cambios, sube este número y también APP_VER en index.html
-const CACHE = "donde-estoy-v13";
+const CACHE = "donde-estoy-v14";
 const APP = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
-  "archivo-latin-500-normal.woff2", "archivo-latin-800-normal.woff2",
-  "jetbrains-mono-latin-500-normal.woff2", "jetbrains-mono-latin-700-normal.woff2",
   "maplibre-gl-5.24.0.js", "maplibre-gl-5.24.0.css"];
 // Direcciones que son la app en sí (la carpeta e index.html); ninguna otra se guarda como tal
 const HOME = [new URL("./", location).pathname, new URL("index.html", location).pathname];
@@ -78,7 +76,7 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.open(CACHE).then(c => c.match("index.html")).then(hit => hit || net));
     return;
   }
-  // Resto (iconos, tipos de letra, programa del mapa): copia guardada de ESTA app primero
+  // Resto (iconos, programa del mapa): copia guardada de ESTA app primero
   e.respondWith(caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => {
     if (r.ok && url.origin === location.origin) e.waitUntil(c.put(req, r.clone()));
     return r;
