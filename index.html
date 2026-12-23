@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F4F2F1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#120E0D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dónde estoy">
@@ -15,168 +15,179 @@
 <title>Dónde estoy</title>
 <meta name="description" content="Tu ubicación y coordenadas al momento para dársela a emergencias.">
 <style>
-/* Tipos de letra dentro de la app: no espera a internet para pintar */
-@font-face{font-family:"Archivo";src:url(archivo-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:"Archivo";src:url(archivo-latin-800-normal.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url(jetbrains-mono-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:"JetBrains Mono";src:url(jetbrains-mono-latin-700-normal.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
-</style>
-<style>
-/* Layout: una columna de lectura rápida — coordenadas enormes arriba, acciones grandes abajo */
+/* Estética iOS: letra del sistema, fondo gris, tarjetas blancas y pestañas flotantes abajo.
+   Azul = se puede tocar; rojo = emergencias. Grises más oscuros que los de Apple para leer al sol */
 :root {
-  --bg: #F4F2F1;
-  --surface: #FFFFFF;
-  --ink: #17110F;
-  --muted: #6A5F5B;
-  --line: #E0D9D6;
-  --sos: #B3261E;
-  --ok: #1E8A52;
-  --warn: #B07A10;
-  --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-data: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  color-scheme: light;
+  --bg: #F2F2F7; --card: #FFFFFF; --ink: #000000; --muted: #58585D; --tick: #A9A9B0; --fill: #E6E6EB; --seg-on: #FFFFFF;
+  --line: rgba(60,60,67,.18); --glass: rgba(255,255,255,.96); --shadow: 0 6px 24px rgba(0,0,0,.16);
+  --blue: #0064CF; --blue-btn: #0068D6; --sos: #DB261C; --red-text: #C4000F;
+  --green: #34C759; --green-text: #1B6E35; --warn: #FF9500; --warn-text: #8A4B00;
+  --nav-b: calc(10px + max(4px, env(safe-area-inset-bottom, 0px) - 8px));   /* de la barra de pestañas al borde */
+  --nav-t: calc(var(--nav-b) + 64px);                                      /* alto total que ocupa la barra */
+  --font: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #120E0D; --surface: #1C1716; --ink: #F3EEEC; --muted: #A99D98; --line: #332926;
-    --sos: #F05A4F; --ok: #4CC384; --warn: #E2B04A; color-scheme: dark;
+  :root {
+    --bg: #000000; --card: #1C1C1E; --ink: #FFFFFF; --muted: #AEAEB4; --tick: #636368; --fill: #2C2C2E; --seg-on: #636366;
+    --line: rgba(255,255,255,.16); --glass: rgba(38,38,40,.97); --shadow: 0 6px 24px rgba(0,0,0,.5);
+    --blue: #4DA3FF; --blue-btn: #0A6FE0; --sos: #DD3027; --red-text: #FF6961;
+    --green: #30D158; --green-text: #30D158; --warn: #FF9F0A; --warn-text: #FFB340;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #120E0D; --surface: #1C1716; --ink: #F3EEEC; --muted: #A99D98; --line: #332926;
-  --sos: #F05A4F; --ok: #4CC384; --warn: #E2B04A; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
 body {
-  background: var(--bg); color: var(--ink); font: 16px/1.45 var(--font-body);
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: calc(18px + env(safe-area-inset-top, 0px)) calc(28px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); color: var(--ink); font: 16px/1.4 var(--font); -webkit-tap-highlight-color: transparent;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(var(--nav-t) + 14px) max(16px, env(safe-area-inset-left, 0px));
 }
-.wrap { max-width: 520px; margin: 0 auto; display: grid; gap: 12px; }
-button, a.btn { font: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--sos); outline-offset: 2px; }
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; white-space: nowrap; }
-.fix { font: 500 .8rem var(--font-data); display: flex; align-items: center; gap: 6px; color: var(--muted); }
-.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-.fix.live .dot { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
+header { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; }
+h1 { font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; margin: 0; white-space: nowrap; }
+.fix { font-size: .9rem; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tick); flex: none; }
+.fix.live { color: var(--green-text); }
+.fix.live .dot { background: var(--green); }
+.fix.weak { color: var(--warn-text); }
 .fix.weak .dot { background: var(--warn); }
+#fixAcc { display: none; }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 6px; min-width: 0; }
-.coord-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-/* Formatos en una fila, a todo el ancho del recuadro */
-.fmt { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.fmt button { flex: 1; min-width: 0; background: none; border: none; padding: 8px 4px; font: 500 .8rem var(--font-body); color: var(--muted); cursor: pointer; text-align: center; }
-.fmt button + button { border-left: 1px solid var(--line); }
-.fmt button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
-.fmt-hint { font: 500 .78rem var(--font-body); color: var(--muted); }
-.label { font: 500 .72rem var(--font-body); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
-.coords { font: 700 clamp(1.5rem, 7.2vw, 2.1rem)/1.2 var(--font-data); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.card { background: var(--card); border-radius: 22px; padding: 16px 18px; min-width: 0; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.label { font-size: .88rem; font-weight: 500; color: var(--muted); }
+.stamp { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.meta { font-size: .85rem; color: var(--muted); }
+
+/* Ubicación */
+.coords { font-size: clamp(1.6rem, 8.6vw, 2.25rem); line-height: 1.14; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 8px 0 12px; white-space: nowrap; }
+.coords.dec { font-size: clamp(2.4rem, 13vw, 3.3rem); line-height: 1.08; letter-spacing: -.035em; }
 .coords span { display: block; }
-.coords.stale { color: var(--muted); }
-.alt { font: 500 1.05rem/1.5 var(--font-data); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.address { font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; }
-.coordbody { display: flex; gap: 12px; align-items: flex-start; }
-.coordmain { flex: 1; min-width: 0; display: grid; gap: 6px; }
-.stamp { white-space: nowrap; }
-.meta { font: 500 .8rem var(--font-data); color: var(--muted); }
+.coords.stale { color: var(--muted); opacity: .7; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.facts b { display: block; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fmt { display: flex; background: var(--fill); border-radius: 11px; padding: 3px; margin-top: 14px; }
+.fmt button { flex: 1 1 auto; min-width: 0; padding: 9px 3px; border-radius: 9px; font-size: clamp(.76rem, 3.5vw, .86rem); font-weight: 500; }
+.fmt button[aria-pressed="true"] { background: var(--seg-on); font-weight: 600; box-shadow: 0 1px 5px rgba(0,0,0,.18); }
+.fmt-hint { font-size: .8rem; color: var(--muted); margin-top: 8px; }
+.address { font-size: 1.3rem; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; margin-top: 3px; }
+.address.msg { font-size: 1rem; font-weight: 500; letter-spacing: 0; }
+.addr-sub { font-size: .98rem; overflow-wrap: anywhere; }
+#addrMeta { margin-top: 4px; }
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.btn { display: flex; flex-direction: column; align-items: center; gap: 5px; background: var(--card); color: var(--blue); border-radius: 18px;
+  padding: 12px 4px 11px; font-size: .88rem; font-weight: 600; text-align: center; text-decoration: none; }
+.btn svg { width: 25px; height: 25px; }
+/* El 112 se queda siempre a la vista sobre las pestañas, también en pantallas pequeñas */
+.call { position: sticky; bottom: calc(var(--nav-t) + 10px); z-index: 4; display: flex; align-items: center; justify-content: center; gap: 11px;
+  min-height: 64px; border-radius: 21px; background: var(--sos); color: #FFFFFF; font-size: 1.4rem; font-weight: 700; letter-spacing: -.015em; text-decoration: none; box-shadow: 0 0 0 6px var(--bg); }
+.call svg { width: 26px; height: 26px; }
+.radio { display: flex; justify-content: space-between; gap: 10px; padding: 0 6px; font-size: .82rem; color: var(--muted); }
+.radio b { color: var(--ink); font-weight: 600; }
+.ver { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.btn {
-  display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
-  border-radius: 12px; padding: 14px 10px; font-weight: 800; text-decoration: none;
-  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
-}
-.btn.call { grid-column: 1 / -1; background: var(--sos); border-color: var(--sos); color: #FFFFFF; font-size: 1.55rem; padding: 20px; }
-.btn.call svg { width: 26px; height: 26px; }
-.btn svg { width: 20px; height: 20px; flex: none; }
-.toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 20;
-  background: var(--ink); color: var(--bg); font-size: .9rem; font-weight: 500; padding: 10px 16px; border-radius: 10px;
-  width: max-content; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25);
-}
+.notice { background: var(--card); border-radius: 22px; padding: 16px 18px; font-size: .95rem; box-shadow: inset 0 0 0 2px var(--warn); }
+.notice b { display: block; font-size: 1.05rem; margin-bottom: 3px; }
+.notice button, .pill-btn { background: var(--blue-btn); color: #FFFFFF; border-radius: 99px; padding: 10px 18px; font-weight: 600; font-size: .95rem; }
+.notice button { margin-top: 12px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-t) + 12px); z-index: 20; width: max-content; max-width: calc(100% - 32px);
+  background: #1C1C1E; color: #FFFFFF; font-size: .95rem; font-weight: 500; text-align: center; padding: 12px 18px; border-radius: 18px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), var(--shadow); }
 .toast:empty { display: none; }
 
-.notice { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 12px; padding: 14px; font-size: .92rem; }
-.notice b { display: block; margin-bottom: 4px; }
-.notice button { margin-top: 10px; background: var(--ink); color: var(--bg); border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700; }
-.radio { font-size: .88rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px;
-  display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.ver { font: 500 .78rem var(--font-data); white-space: nowrap; }
-.radio b { color: var(--ink); }
+/* Pestañas flotantes, con el fondo liso por detrás para que no asome el texto al deslizar */
+body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto 0 0; height: calc(var(--nav-t) + 12px); background: linear-gradient(transparent, var(--bg) 14px); pointer-events: none; }
+.tabs { position: fixed; z-index: 10; bottom: var(--nav-b); left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); height: 64px;
+  display: flex; padding: 4px; border-radius: 32px; background: var(--glass); box-shadow: inset 0 0 0 .5px var(--line), var(--shadow); }
+.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 28px; font-size: .72rem; font-weight: 600; }
+.tabs button svg { width: 25px; height: 25px; }
+.tabs button[aria-selected="true"] { background: var(--fill); color: var(--blue); }
+.pane { display: flex; flex-direction: column; gap: 12px; }
 
-/* Mapa */
-.mapbox { position: relative; height: min(62vh, 560px); min-height: 300px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
-#map { position: absolute; inset: 0; }
-.map-btn { position: absolute; right: 10px; bottom: 34px; width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(0,0,0,.12);
-  background: #FFFFFF; color: #17110F; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
-.map-btn svg { width: 24px; height: 24px; }
-.map-btn.on { color: #FFFFFF; background: var(--sos); border-color: var(--sos); }
-.map-msg { position: absolute; left: 10px; right: 10px; top: 10px; background: rgba(23,17,15,.86); color: #FFF; border-radius: 10px; padding: 10px 12px; font-size: .88rem; }
-.map-gate { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; z-index: 3;
-  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--surface) 70%, transparent), var(--bg)); }
-.gate-btn { display: flex; align-items: center; gap: 10px; background: var(--sos); color: #FFFFFF; border: none; border-radius: 14px; padding: 16px 24px;
-  font: 800 1.2rem var(--font-body); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+/* Brújula */
+#pCmp { align-items: center; }
+.cmp-read { text-align: center; }
+.cmp-deg { font-size: clamp(3.6rem, 21vw, 5.4rem); line-height: 1; font-weight: 300; letter-spacing: -.04em; font-variant-numeric: tabular-nums; text-indent: .28em; }
+.cmp-dir { font-size: 1.3rem; font-weight: 600; color: var(--muted); }
+.dialbox { width: min(100%, 370px, max(230px, 100vh - 430px)); }
+.dialbox svg { width: 100%; display: block; }
+.d-tick { stroke: var(--tick); stroke-width: 1.5; stroke-linecap: round; }
+.d-tick.big { stroke: var(--ink); stroke-width: 2.6; }
+.dialbox text { font-family: var(--font); text-anchor: middle; dominant-baseline: central; }
+.d-num { font-size: 13.5px; font-weight: 500; fill: var(--muted); }
+.d-card { font-size: 27px; font-weight: 700; fill: var(--ink); }
+.d-card.n, .d-north { fill: var(--sos); }
+.d-inter { font-size: 14.5px; font-weight: 600; fill: var(--muted); }
+.d-mark { stroke: var(--blue); stroke-width: 5; stroke-linecap: round; }
+.d-arrow { fill: var(--blue); }
+/* Sin calibrar: esfera apagada, para que no parezca que señala un rumbo */
+.dialbox.off { opacity: .2; }
+.cmp-btn { background: var(--blue-btn); color: #FFFFFF; border-radius: 99px; padding: 15px 28px; font-size: 1.1rem; font-weight: 600; }
+.cmp-info { align-self: stretch; padding-block: 12px; }
+.cmp-note { font-size: .9rem; color: var(--muted); text-align: center; max-width: 36ch; }
+
+/* Mapa a pantalla completa: lo demás flota encima */
+.mapbox { position: fixed; inset: 0; background: var(--bg); }
+#map { position: absolute; inset: 0; visibility: hidden; }
+.on-map header, .on-map .notice { position: relative; z-index: 3; }
+.on-map header { width: max-content; max-width: calc(100% - 44px); padding: 0 16px; border-radius: 22px; background: var(--glass); box-shadow: var(--shadow); }
+.on-map h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.on-map #fixAcc { display: inline; color: var(--muted); font-weight: 500; }
+.on-map .radio { display: none; }
+.map-msg { position: relative; z-index: 3; background: rgba(28,28,30,.94); color: #FFFFFF; border-radius: 18px; padding: 12px 16px; font-size: .92rem; }
+.map-gate { position: absolute; inset: 0 0 var(--sheet, 270px); padding: 0 24px; display: grid; place-content: center; justify-items: center; gap: 12px; }
+.gate-btn { display: flex; align-items: center; gap: 10px; background: var(--blue-btn); color: #FFFFFF; border-radius: 99px; padding: 16px 26px; font-size: 1.15rem; font-weight: 600; }
 .gate-btn svg { width: 24px; height: 24px; }
-.gate-btn:disabled { opacity: .6; }
-.gate-note { font-size: .85rem; color: var(--muted); text-align: center; padding: 0 20px; }
-#map { visibility: hidden; }
-.dl-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.dl-state { font-weight: 800; font-size: 1.05rem; margin-top: 2px; }
-.dl-btn { background: var(--ink); color: var(--surface); border: none; border-radius: 10px; padding: 11px 16px; font-weight: 800; flex: none; }
-.dl-btn:disabled { opacity: .5; }
-.bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
-.bar span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
-.dl-del { justify-self: start; background: none; border: none; color: var(--muted); text-decoration: underline; padding: 4px 0; font-size: .85rem; }
+.gate-btn:disabled, .pill-btn:disabled { opacity: .5; }
+.gate-note { font-size: .9rem; color: var(--muted); text-align: center; max-width: 34ch; }
+.map-bottom { position: fixed; z-index: 3; bottom: calc(var(--nav-t) + 12px); left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+.map-bottom > * { pointer-events: auto; }
+.map-btn { align-self: flex-end; width: 50px; height: 50px; border-radius: 50%; background: var(--glass); color: var(--blue); display: grid; place-items: center; box-shadow: var(--shadow); }
+.map-btn svg { width: 25px; height: 25px; }
+.map-btn.on { background: var(--blue-btn); color: #FFFFFF; }
+.dl { background: var(--glass); box-shadow: var(--shadow); }
+.dl-title { font-size: 1.08rem; font-weight: 600; letter-spacing: -.01em; }
+.dl-state { font-size: .95rem; color: var(--muted); }
+.dl-state.ok { color: var(--green-text); font-weight: 600; }
+.pill-btn { flex: none; }
+.bar { height: 7px; border-radius: 99px; background: var(--fill); overflow: hidden; margin-top: 12px; }
+.bar span { display: block; height: 100%; width: 0; background: var(--blue-btn); transition: width .3s; }
+.dl-foot { border-top: 1px solid var(--line); margin-top: 11px; padding-top: 9px; }
+.dl-del { flex: none; color: var(--red-text); font-size: .92rem; font-weight: 600; padding: 6px 0 6px 10px; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
+.on-map .maplibregl-ctrl-top-right { top: calc(11px + env(safe-area-inset-top, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); }
+.on-map .maplibregl-ctrl-bottom-left { bottom: var(--sheet, 270px); left: max(6px, env(safe-area-inset-left, 0px)); }
 .me { width: 56px; height: 56px; pointer-events: none; }
 .me svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); transition: transform .15s linear; }
+.me .tip, .me .round { fill: #007AFF; stroke: #FFFFFF; stroke-width: 2.5; }
 .me .tip { display: none; }
 .me.has-dir .tip { display: inline; }
 .me.has-dir .round { display: none; }
 /* Lectura antigua: punto en gris, igual que las coordenadas */
 .me.old .tip, .me.old .round { fill: #85807D; }
-
-/* Pestañas: Ubicación / Brújula */
-.tabs { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
-.tabs button { flex: 1; border: none; background: none; border-radius: 9px; padding: 10px 6px; font: 800 .95rem var(--font-body); color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 7px; }
-.tabs button svg { width: 18px; height: 18px; }
-.tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
-.pane { display: grid; gap: 12px; }
-
-/* Brújula */
-.cmp { display: grid; gap: 14px; justify-items: center; padding: 18px 16px 20px; }
-.cmp-read { text-align: center; }
-.cmp-deg { font: 700 clamp(3rem, 15vw, 4.2rem)/1 var(--font-data); font-variant-numeric: tabular-nums; }
-.cmp-dir { font: 800 1.25rem var(--font-body); color: var(--sos); margin-top: 4px; letter-spacing: .04em; }
-.dialbox { position: relative; width: min(82vw, 340px); aspect-ratio: 1; }
-.dialbox svg { width: 100%; height: 100%; display: block; }
-.lubber { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0;
-  border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 18px solid var(--sos); z-index: 2; }
-.d-ring { fill: var(--surface); stroke: var(--line); stroke-width: 2; }
-.d-tick { stroke: var(--muted); stroke-width: 1.5; }
-.d-tick.big { stroke: var(--ink); stroke-width: 3; }
-.d-num { font: 500 13px var(--font-data); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
-.d-card { font: 800 30px var(--font-body); fill: var(--ink); text-anchor: middle; dominant-baseline: middle; }
-.d-card.n { fill: var(--sos); }
-.d-inter { font: 800 16px var(--font-body); fill: var(--muted); text-anchor: middle; dominant-baseline: middle; }
-.d-center { fill: var(--ink); }
-/* Sin calibrar: esfera apagada, para que no parezca que señala un rumbo */
-.dialbox.off { opacity: .2; }
-.cmp-btn { background: var(--sos); color: #FFFFFF; border: none; border-radius: 12px; padding: 14px 22px; font: 800 1.05rem var(--font-body); }
-.cmp-note { font-size: .82rem; color: var(--muted); text-align: center; max-width: 34ch; }
-.cmp-meta { font: 500 .8rem var(--font-data); color: var(--muted); text-align: center; }
+/* Móvil tumbado: en el mapa, tarjeta a la izquierda y pestañas a la derecha */
+@media (max-height: 500px) and (min-width: 560px) {
+  .on-map .tabs { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); transform: none; width: min(320px, calc(50% - 24px)); }
+  .map-bottom { left: max(16px, env(safe-area-inset-left, 0px)); transform: none; bottom: var(--nav-b); width: min(380px, calc(50% - 24px)); }
+  .map-btn { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--nav-t) + 12px); }
+  .on-map .wrap { max-width: none; }
+  .on-map .notice, .map-msg { width: min(520px, 100%); align-self: center; }
+  .map-gate { padding-left: 50%; inset: 0 0 var(--nav-t); }
+}
+/* Si no cabe todo, mientras hay un aviso del GPS manda el aviso */
+@media (max-height: 640px) {
+  .on-map .notice:not([hidden]) ~ #pMap > :is(.map-bottom, .map-msg) { display: none; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Dónde estoy</h1>
-    <div class="fix" id="fix"><span class="dot"></span><span id="fixTxt">Buscando GPS…</span></div>
+    <h1 id="title">Dónde estoy</h1>
+    <div class="fix" id="fix"><span class="dot"></span><span id="fixTxt">Buscando GPS…</span><span id="fixAcc"></span></div>
   </header>
 
   <div class="tabs" role="tablist" aria-label="Secciones">
@@ -199,22 +210,21 @@ h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; white-space: nowrap; }
 
   <div class="pane" id="pLoc" role="tabpanel" aria-labelledby="tLoc">
   <section class="card">
-    <div class="coord-head">
+    <div class="row">
       <div class="label">Coordenadas</div>
-      <div class="meta stamp"><span id="fixDate"></span> · <span id="fixTime"></span></div>
+      <div class="label stamp"><span id="fixDate"></span> · <span id="fixTime"></span></div>
     </div>
-    <div class="coordbody">
-      <div class="coordmain" id="coordmain">
-        <div class="coords" id="dec"><span>–</span><span>–</span></div>
-        <div class="meta" id="acc">&nbsp;</div>
-      </div>
+    <div class="coords dec" id="dec"><span>–</span><span>–</span></div>
+    <div class="facts">
+      <div><span class="label">Precisión</span><b id="acc">–</b></div>
+      <div><span class="label">Altitud</span><b id="alt">–</b></div>
     </div>
     <div class="fmt" id="fmt" role="group" aria-label="Formato de coordenadas">
-        <button type="button" data-f="dec">Decimal</button>
-        <button type="button" data-f="dms">GMS</button>
-        <button type="button" data-f="dm">Náutico</button>
-        <button type="button" data-f="utm">UTM</button>
-        <button type="button" data-f="mgrs">MGRS</button>
+      <button type="button" data-f="dec">Decimal</button>
+      <button type="button" data-f="dms">GMS</button>
+      <button type="button" data-f="dm">Náutico</button>
+      <button type="button" data-f="utm">UTM</button>
+      <button type="button" data-f="mgrs">MGRS</button>
     </div>
     <div class="fmt-hint" id="fmtHint"></div>
   </section>
@@ -222,43 +232,45 @@ h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; white-space: nowrap; }
   <section class="card">
     <div class="label">Dirección aproximada</div>
     <div class="address" id="addr">–</div>
+    <div class="addr-sub" id="addrSub"></div>
     <div class="meta" id="addrMeta">Necesita internet. Las coordenadas funcionan sin cobertura de datos.</div>
   </section>
 
   <div class="actions">
-    <a class="btn call" href="tel:112" id="call">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
-      Llamar al 112
-    </a>
     <button class="btn" id="share" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.500V3M8 6.500 12 2.700l4 3.800M8 10H6.500A1.500 1.500 0 0 0 5 11.500v8A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500v-8a1.500 1.500 0 0 0-1.500-1.500H16"/></svg>
       Compartir
     </button>
     <button class="btn" id="copy" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="8.500" y="8.500" width="11.500" height="12" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v7.500A2.500 2.500 0 0 0 6.500 16h2"/></svg>
       Copiar
     </button>
-    <a class="btn" id="maps" href="#" target="_blank" rel="noopener" style="grid-column: 1 / -1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
-      Ver en el mapa
+    <a class="btn" id="maps" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 3.500 3.500 10.800l7.300 2.400 2.400 7.300z"/></svg>
+      Ver en mapa
     </a>
   </div>
+
+  <a class="call" href="tel:112" id="call">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.600 10.800a15.100 15.100 0 0 0 6.600 6.600l2.200-2.200c.3-.3.7-.4 1-.2 1.100.4 2.300.6 3.600.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.600.1.3 0 .7-.2 1l-2.300 2.200z"/></svg>
+    Llamar al 112
+  </a>
   </div>
 
   <div class="pane" id="pCmp" role="tabpanel" aria-labelledby="tCmp" hidden>
-    <section class="card cmp">
-      <div class="cmp-read">
-        <div class="cmp-deg" id="cDeg">···°</div>
-        <div class="cmp-dir" id="cDir">&nbsp;</div>
-      </div>
-      <div class="dialbox" id="dialbox">
-        <div class="lubber" aria-hidden="true"></div>
-        <svg viewBox="-160 -160 320 320" aria-hidden="true"><g id="dial"></g><circle class="d-center" r="5"/></svg>
-      </div>
-      <button class="cmp-btn" id="cOn" type="button">Activar brújula</button>
-      <div class="cmp-note" id="cNote">Pon el móvil en horizontal, lejos de imanes y metales.</div>
-      <div class="cmp-meta" id="cMeta"></div>
+    <div class="cmp-read">
+      <div class="cmp-deg" id="cDeg">···°</div>
+      <div class="cmp-dir" id="cDir">&nbsp;</div>
+    </div>
+    <div class="dialbox" id="dialbox">
+      <svg viewBox="-184 -178 368 356" aria-hidden="true"><g id="dial"></g><line class="d-mark" y1="-160" y2="-128"/><path class="d-arrow" d="M0 -76 L15 14 Q0 5 -15 14z"/></svg>
+    </div>
+    <button class="cmp-btn" id="cOn" type="button">Activar brújula</button>
+    <section class="card facts cmp-info" id="cInfo" hidden>
+      <div><span class="label">Norte</span><b>Magnético</b></div>
+      <div><span class="label">Margen</span><b id="cMargin">–</b></div>
     </section>
+    <div class="cmp-note" id="cNote">Pon el móvil en horizontal, lejos de imanes y metales.</div>
   </div>
 
   <div class="pane" id="pMap" role="tabpanel" aria-labelledby="tMap" hidden>
@@ -271,23 +283,27 @@ h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; white-space: nowrap; }
         </button>
         <div class="gate-note">Con el norte siempre arriba. Tu punto marca hacia dónde miras.</div>
       </div>
-      <button type="button" class="map-btn" id="mCenter" aria-label="Centrar en mi posición" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
-      </button>
-      <div class="map-msg" id="mMsg" hidden></div>
     </div>
-    <section class="card dl" id="dlCard">
-      <div class="dl-head">
-        <div>
-          <div class="label">Mapa sin conexión</div>
-          <div class="dl-state" id="dlState">No descargado</div>
+    <div class="map-msg" id="mMsg" role="status" hidden></div>
+    <div class="map-bottom" id="mBottom">
+      <button type="button" class="map-btn" id="mCenter" aria-label="Centrar en mi posición" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 3.500 3.500 10.800l7.300 2.400 2.400 7.300z"/></svg>
+      </button>
+      <section class="card dl" id="dlCard">
+        <div class="row">
+          <div>
+            <div class="dl-title">Mapa sin conexión</div>
+            <div class="dl-state" id="dlState">No descargado</div>
+          </div>
+          <button type="button" class="pill-btn" id="dlBtn">Descargar</button>
         </div>
-        <button type="button" class="dl-btn" id="dlBtn">Descargar</button>
-      </div>
-      <div class="bar" id="dlBar" hidden><span id="dlFill"></span></div>
-      <div class="meta" id="dlMeta">España entera: carreteras (también las locales), pueblos, picos y relieve. Unos 300 MB. Mejor con wifi.</div>
-      <button type="button" class="dl-del" id="dlDel" hidden>Borrar mapa guardado</button>
-    </section>
+        <div class="bar" id="dlBar" hidden><span id="dlFill"></span></div>
+        <div class="row dl-foot">
+          <div class="meta" id="dlMeta"></div>
+          <button type="button" class="dl-del" id="dlDel" aria-label="Borrar mapa guardado" hidden>Borrar</button>
+        </div>
+      </section>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status"></div>
@@ -299,7 +315,7 @@ h1 { font: 800 1.6rem/1 var(--font-body); margin: 0; white-space: nowrap; }
 <script>
 const $ = id => document.getElementById(id);
 // Versión de la app: súbela a la vez que CACHE en sw.js cada vez que publiques cambios
-const APP_VER = 13;
+const APP_VER = 14;
 $("ver").textContent = "v" + APP_VER;
 let pos = null;           // última posición
 let lastGeo = null;       // posición (y nivel de precisión) de la última dirección buscada
@@ -383,8 +399,10 @@ function render() {
   if (!pos) return;
   const { lat, lon, acc, alt } = pos;
   const [l1, l2] = FORMATS[fmt].pair(lat, lon);
+  $("dec").classList.toggle("dec", fmt === "dec");   // el decimal es más corto: va más grande
   $("dec").innerHTML = `<span>${l1}</span><span>${l2}</span>`;
-  $("acc").textContent = `Precisión ±${Math.round(acc)} m${alt != null ? ` · Altitud ${Math.round(alt)} m` : ""}`;
+  $("acc").textContent = `±${Math.round(acc)} m`;
+  $("alt").textContent = alt != null ? `${Math.round(alt)} m` : "–";
   $("maps").href = `https://www.google.com/maps/search/?api=1&query=${dec(lat)},${dec(lon)}`;
 }
 // Estado del GPS en la cabecera. Una lectura de hace más de 30 s nunca sale como "GPS activo":
@@ -394,6 +412,7 @@ function paintFix() {
   const age = ageSec(), old = age > 30, good = !old && pos.acc <= 30;
   $("fix").className = "fix " + (good ? "live" : "weak");
   $("fixTxt").textContent = old ? `Lectura hace ${ageTxt(age)}` : good ? "GPS activo" : "Precisión baja";
+  $("fixAcc").textContent = old ? "" : `±${Math.round(pos.acc)} m`;   // solo se ve en el mapa
   paintOld();
 }
 function paintOld() {
@@ -460,7 +479,8 @@ async function fromOSM(lat, lon, signal) {
 // 0 = dirección completa, 1 = solo la localidad, 2 = nada
 const geoLevel = acc => acc <= 100 ? 0 : acc <= 5000 ? 1 : 2;
 const sleep = ms => new Promise(ok => setTimeout(ok, ms));
-function clearAddress(t) { address = ""; $("addr").textContent = t; }
+function showAddress(main, sub, msg) { $("addr").textContent = main; $("addr").classList.toggle("msg", !!msg); $("addrSub").textContent = sub || ""; }
+function clearAddress(t) { address = ""; showAddress(t, "", true); }
 let geoBusy = false, geoNext = 0;
 async function lookupAddress() {
   if (!pos) return;
@@ -513,7 +533,8 @@ async function lookupAddress() {
     : [street, town, region].filter(Boolean).join(" · ") || os?.full || "";
   if (text) {
     address = text;
-    $("addr").textContent = address;
+    // Calle y número en grande; municipio y provincia debajo
+    if (street && here.level === 0) showAddress(street, [town, region].filter(Boolean).join(" · ")); else showAddress(address);
     $("addrMeta").textContent = here.level === 1 ? "Con esta precisión no se puede saber la calle." : "Las coordenadas son el dato exacto.";
   } else {
     lastGeo = null;
@@ -527,14 +548,13 @@ function showNotice(html, retry) {
   $("notice").innerHTML = html + (retry ? `<br><button type="button" id="retry">Volver a intentarlo</button>` : "");
   $("notice").hidden = false;
   if (retry) $("retry").onclick = () => { hideNotice(); start(); };
-  fitMap();
 }
-function hideNotice() { if (!$("notice").hidden) { $("notice").hidden = true; fitMap(); } }
+function hideNotice() { $("notice").hidden = true; }
 let watchId = null;
 function start() {
   if (!("geolocation" in navigator)) { showNotice("<b>Este navegador no permite usar la ubicación.</b>Ábrela en Safari."); return; }
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
-  $("fix").className = "fix"; $("fixTxt").textContent = "Buscando GPS…";
+  $("fix").className = "fix"; $("fixTxt").textContent = "Buscando GPS…"; $("fixAcc").textContent = "";
   watchId = navigator.geolocation.watchPosition(p => {
     hideNotice();
     pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude, t: p.timestamp };
@@ -542,7 +562,7 @@ function start() {
   }, err => {
     // Con posición ya conocida, un "timeout" solo significa que no hay lectura nueva: el reloj ya avisa
     if (err.code === 3 && pos) return;
-    $("fix").className = "fix"; $("fixTxt").textContent = "Sin ubicación";
+    $("fix").className = "fix"; $("fixTxt").textContent = "Sin ubicación"; $("fixAcc").textContent = "";
     if (err.code === 1) showNotice("<b>No hay permiso para la ubicación.</b>En el iPhone: Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari → «Mientras se usa la app» y «Ubicación exacta» activada.", true);
     else if (err.code === 3) showNotice("<b>El GPS está tardando.</b>Sal a un sitio abierto o acércate a una ventana.", true);
     else showNotice("<b>No se pudo obtener la ubicación.</b>Comprueba que la localización está activada.", true);
@@ -656,13 +676,13 @@ function accArea() {
 const NAME = ["coalesce", ["get", "name:es"], ["get", "name"]];
 function mapStyle(dark) {
   const C = dark ? {
-    bg: "#1E1A19", water: "#1E2E3B", river: "#2C4659", border: "#6E625C", shadow: "#000000", light: "#4A4440", accent: "#2A2422",
-    casing: "#0F0C0B", tertiary: "#5C534E", secondary: "#8C7A4A", primary: "#B8893A", trunk: "#C2702F", motorway: "#D25E2C",
-    ref: "#F3EEEC", refHalo: "#1E1A19", text: "#F3EEEC", textSoft: "#D8CEC9", halo: "#141110", peak: "#E2C9A4",
+    bg: "#1F1F22", water: "#15344D", river: "#1F4F75", border: "#77777D", shadow: "#000000", light: "#4A4A50", accent: "#2A2A2E",
+    casing: "#0C0C0E", tertiary: "#5C5C62", secondary: "#77777D", primary: "#93803F", trunk: "#B88F36", motorway: "#DDA83C",
+    ref: "#FFFFFF", refHalo: "#1F1F22", text: "#FFFFFF", textSoft: "#D6D6DB", halo: "#111113", peak: "#E2C9A4",
   } : {
-    bg: "#F4F2EE", water: "#CFE2F0", river: "#A9CBE4", border: "#9C918A", shadow: "#5B5146", light: "#FFFFFF", accent: "#8A7D70",
-    casing: "#8C7B6B", tertiary: "#FFFFFF", secondary: "#FFF4C4", primary: "#FFE08A", trunk: "#F7B267", motorway: "#E8743B",
-    ref: "#3E3027", refHalo: "#FFFFFF", text: "#17110F", textSoft: "#2A2420", halo: "#FFFFFF", peak: "#6B4E2E",
+    bg: "#F3F1EC", water: "#A9D3F2", river: "#8FC3EA", border: "#8E8E93", shadow: "#5B5A55", light: "#FFFFFF", accent: "#85837C",
+    casing: "#A08B5F", tertiary: "#FFFFFF", secondary: "#FFF6D6", primary: "#FFE9A8", trunk: "#FFD67A", motorway: "#FFBE3D",
+    ref: "#3A3A3C", refHalo: "#FFFFFF", text: "#000000", textSoft: "#2C2C2E", halo: "#FFFFFF", peak: "#6B4E2E",
   };
   return {
     version: 8,
@@ -699,8 +719,8 @@ function mapStyle(dark) {
       { id: "ciudades", type: "symbol", source: "v", "source-layer": "place", filter: ["match", ["get", "class"], ["city"], true, false],
         layout: { "text-field": NAME, "text-font": ["Noto Sans Bold"], "text-size": ["interpolate", ["linear"], ["zoom"], 5, 12, 12, 18], "text-padding": 4 },
         paint: { "text-color": C.text, "text-halo-color": C.halo, "text-halo-width": 2.4 } },
-      { id: "precision", type: "fill", source: "acc", paint: { "fill-color": "#3B74C4", "fill-opacity": 0.14 } },
-      { id: "precision-borde", type: "line", source: "acc", paint: { "line-color": "#3B74C4", "line-width": 1.5, "line-opacity": 0.6 } },
+      { id: "precision", type: "fill", source: "acc", paint: { "fill-color": "#007AFF", "fill-opacity": 0.14 } },
+      { id: "precision-borde", type: "line", source: "acc", paint: { "line-color": "#007AFF", "line-width": 1.5, "line-opacity": 0.6 } },
     ],
   };
 }
@@ -708,15 +728,6 @@ const darkMQ = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => darkMQ.matches;
 darkMQ.addEventListener("change", () => { if (map) map.setStyle(mapStyle(isDark())); });
 
-// El mapa ocupa justo el alto que queda libre, para ver toda la pestaña sin deslizar
-function fitMap() {
-  const mb = $("mapbox"); if (!mb || $("pMap").hidden) return;
-  const extra = document.body.offsetHeight - mb.offsetHeight;   // body mide lo que ocupa el contenido, no la pantalla
-  const h = Math.max(300, Math.floor(window.innerHeight - extra));
-  if (Math.abs(mb.offsetHeight - h) > 1) { mb.style.height = h + "px"; if (map) map.resize(); }
-}
-addEventListener("resize", () => setTimeout(fitMap, 60));
-addEventListener("orientationchange", () => setTimeout(fitMap, 300));
 let map = null, meMarker = null, meCone = null, follow = true, mlLoading = null;
 function loadMapLibre() {
   if (window.maplibregl) return Promise.resolve();
@@ -737,9 +748,23 @@ function checkTiles() {
 function reloadTiles() { if (map && tileFail) { tileFail = false; mapMsg(""); map.refreshTiles("v"); map.refreshTiles("dem"); } }
 addEventListener("online", reloadTiles);
 function openMap() {
-  paintDl(); fitMap();
+  paintDl(); layoutMap();
   if (map) map.resize();
 }
+// El mapa llega hasta el borde por debajo de la tarjeta: tu punto se centra en la parte que queda libre
+const landMQ = matchMedia("(max-height: 500px) and (min-width: 560px)");
+function layoutMap() {
+  if ($("pMap").hidden) return;
+  const card = $("dlCard").getBoundingClientRect();
+  if (!card.height) return;
+  const sheet = Math.round(innerHeight - card.top) + 6;
+  document.body.style.setProperty("--sheet", sheet + "px");
+  if (!map) return;
+  const pad = landMQ.matches ? { top: 0, bottom: 0, left: Math.round(card.right), right: 0 } : { top: 60, bottom: Math.min(sheet, Math.round(innerHeight * .5)), left: 0, right: 0 };
+  if (JSON.stringify(pad) !== JSON.stringify(map.getPadding())) { map.setPadding(pad); placeMe(false); }
+}
+new ResizeObserver(layoutMap).observe($("dlCard"));
+addEventListener("resize", layoutMap);
 // Botón "Activar mapa": pide la orientación (como la brújula) y muestra el mapa
 async function activateMap() {
   $("mActivate").disabled = true;
@@ -751,7 +776,7 @@ async function activateMap() {
   try {
     map = new maplibregl.Map({
       container: "map", style: mapStyle(isDark()), center: pos ? [pos.lon, pos.lat] : [-4, 40], zoom: pos ? 11 : 5,
-      minZoom: 4, maxZoom: 15, attributionControl: { compact: true }, pitchWithRotate: false, dragRotate: false,
+      minZoom: 4, maxZoom: 15, attributionControl: false, pitchWithRotate: false, dragRotate: false,
     });
   } catch {   // sin WebGL (por ejemplo, desactivado por seguridad) no hay mapa
     map = null; $("map").replaceChildren(); $("map").style.visibility = "";
@@ -759,9 +784,19 @@ async function activateMap() {
     mapMsg("Este dispositivo no puede dibujar el mapa. Tus coordenadas siguen en la pestaña Ubicación."); return;
   }
   map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), "top-right");
+  layoutMap();
   map.addControl(new maplibregl.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
   map.on("dragstart", () => { follow = false; $("mCenter").classList.remove("on"); });
-  map.on("load", () => { placeMe(true); document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"); });
+  map.on("load", () => { placeMe(true); });
+  // Créditos del mapa plegados en su botón "i" hasta que se toque
+  const credits = $("map").querySelector(".maplibregl-ctrl-attrib");
+  let creditsUsed = false;
+  credits.addEventListener("click", () => { creditsUsed = true; }, true);
+  new MutationObserver(() => {
+    if (creditsUsed || !credits.hasAttribute("open")) return;
+    credits.classList.remove("maplibregl-compact-show"); credits.removeAttribute("open");
+  }).observe(credits, { attributes: true });
   map.on("error", e => { if (e.sourceId === "v") tileFail = true; });
   map.on("idle", checkTiles);
   $("mCenter").classList.add("on");
@@ -779,8 +814,8 @@ function placeMe(jump) {
     // Tu posición: círculo azul con una punta que señala hacia donde miras (centro del círculo = donde estás)
     const el = document.createElement("div"); el.className = "me";
     el.innerHTML = `<svg viewBox="-28 -28 56 56" aria-hidden="true">
-      <path class="tip" d="M0 -23 L10.237 -6.261 A12 12 0 1 1 -10.237 -6.261 Z" fill="#3B74C4" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
-      <circle class="round" r="12" fill="#3B74C4" stroke="#FFFFFF" stroke-width="2.5"/>
+      <path class="tip" d="M0 -23 L10.237 -6.261 A12 12 0 1 1 -10.237 -6.261 Z" stroke-linejoin="round"/>
+      <circle class="round" r="12"/>
       <circle r="5" fill="#FFFFFF"/></svg>`;
     meCone = el;
     meMarker = new maplibregl.Marker({ element: el }).setLngLat([pos.lon, pos.lat]).addTo(map);
@@ -794,9 +829,10 @@ $("mCenter").onclick = () => { follow = true; $("mCenter").classList.add("on"); 
 const fmtMB = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace(".", ",") + " MB";
 function dlInfo() { try { return JSON.parse(localStorage.getItem("de_mapa") || "null"); } catch { return null; } }
 function paintDl() {
-  if (downloading) { fitMap(); return; }   // mientras descarga se queda la barra de progreso
+  if (downloading) return;   // mientras descarga se queda la barra de progreso
   const i = dlInfo();
   $("dlBtn").hidden = false;
+  $("dlState").classList.toggle("ok", !!(i && i.done && i.v === MAP_VER));
   if (i && i.done && i.v === MAP_VER) {
     const all = i.a === AREA_VER;
     $("dlState").textContent = "Guardado en el móvil ✓";
@@ -811,7 +847,6 @@ function paintDl() {
       : "España entera: carreteras (también las locales), pueblos, picos y relieve. Unos 300 MB. Mejor con wifi.";
   }
   if (dlNote) $("dlMeta").textContent = dlNote;
-  fitMap();
 }
 let downloading = false, wake = null;
 let dlNote = "";   // por qué no se completó la última descarga; se mantiene al cambiar de pestaña
@@ -832,7 +867,7 @@ async function download(refresh) {
   if (!("indexedDB" in window)) { toast("Este navegador no permite guardar el mapa"); return; }
   if (!navigator.onLine) { toast("Necesitas internet para descargar el mapa"); return; }
   downloading = true; dlNote = ""; $("dlBtn").disabled = true; $("dlDel").hidden = true;
-  $("dlFill").style.width = "0"; $("dlBar").hidden = false; fitMap();
+  $("dlFill").style.width = "0"; $("dlBar").hidden = false;
   keepAwake();
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
   const finish = () => {
@@ -848,6 +883,7 @@ async function download(refresh) {
   const keep = !!(prev && prev.done && prev.v === MAP_VER);
   let done = 0, missing = 0, full = false, failed = [];
   let bytes = prev && !refresh && prev.v === MAP_VER ? prev.bytes || 0 : 0;
+  $("dlState").classList.remove("ok");
   $("dlState").textContent = keep ? "Actualizando…" : "Descargando…";
   // Las piezas se guardan de 40 en 40 en una sola escritura: mucho más rápido que una a una
   let pending = [];
@@ -913,6 +949,9 @@ function showTab(t) {
   for (const [k, tb, pn] of [["loc", "tLoc", "pLoc"], ["cmp", "tCmp", "pCmp"], ["map", "tMap", "pMap"]]) {
     $(tb).setAttribute("aria-selected", t === k); $(pn).hidden = t !== k;
   }
+  $("title").textContent = t === "cmp" ? "Brújula" : t === "map" ? "Mapa" : "Dónde estoy";
+  document.body.classList.toggle("on-map", t === "map");
+  scrollTo(0, 0);
   try { localStorage.setItem("de_tab", t); } catch {}
   if (t === "cmp") autoCompass();
   if (t === "map") openMap();
@@ -923,21 +962,20 @@ $("tCmp").onclick = () => showTab("cmp");
 $("tMap").onclick = () => showTab("map");
 
 // ---------- Brújula ----------
-// Esfera dibujada una vez; luego solo se gira
+// Esfera dibujada una vez; luego se gira, y los textos se giran al revés para leerse siempre derechos
 (function drawDial() {
-  const g = [], R = 150;
-  g.push(`<circle class="d-ring" r="${R}"/>`);
-  for (let a = 0; a < 360; a += 5) {
-    const big = a % 30 === 0, r1 = R - (big ? 18 : a % 10 === 0 ? 11 : 6), t = (a - 90) * Math.PI / 180;
-    g.push(`<line class="d-tick${big ? " big" : ""}" x1="${(R - 2) * Math.cos(t)}" y1="${(R - 2) * Math.sin(t)}" x2="${r1 * Math.cos(t)}" y2="${r1 * Math.sin(t)}"/>`);
-    if (big && a % 90 !== 0) { const rr = R - 32; g.push(`<text class="d-num" x="${rr * Math.cos(t)}" y="${rr * Math.sin(t)}" transform="rotate(${a} ${rr * Math.cos(t)} ${rr * Math.sin(t)})">${a}</text>`); }
+  const g = [], at = (a, y, cls, t) => `<g transform="rotate(${a}) translate(0 ${-y})"><text class="${cls}" data-a="${a}" transform="rotate(${-a})">${t}</text></g>`;
+  for (let a = 0; a < 360; a += 3) {
+    const big = a % 30 === 0;
+    g.push(`<line class="d-tick${big ? " big" : ""}" y1="-150" y2="${big ? -133 : -138}" transform="rotate(${a})"/>`);
+    if (big) g.push(at(a, 166, "d-num", a));
   }
-  const card = [["N", 0, "n"], ["E", 90, ""], ["S", 180, ""], ["O", 270, ""]];
-  for (const [l, a, c] of card) { const t = (a - 90) * Math.PI / 180, rr = R - 42; g.push(`<text class="d-card ${c}" x="${rr * Math.cos(t)}" y="${rr * Math.sin(t)}" transform="rotate(${a} ${rr * Math.cos(t)} ${rr * Math.sin(t)})">${l}</text>`); }
-  for (const [l, a] of [["NE", 45], ["SE", 135], ["SO", 225], ["NO", 315]]) { const t = (a - 90) * Math.PI / 180, rr = R - 46; g.push(`<text class="d-inter" x="${rr * Math.cos(t)}" y="${rr * Math.sin(t)}" transform="rotate(${a} ${rr * Math.cos(t)} ${rr * Math.sin(t)})">${l}</text>`); }
-  g.push(`<path d="M0 -${R - 60} L9 0 L-9 0 Z" fill="var(--sos)"/><path d="M0 ${R - 60} L9 0 L-9 0 Z" fill="var(--muted)"/>`);
+  for (const [l, a, c] of [["N", 0, " n"], ["E", 90, ""], ["S", 180, ""], ["O", 270, ""]]) g.push(at(a, 98, "d-card" + c, l));
+  for (const [l, a] of [["NE", 45], ["SE", 135], ["SO", 225], ["NO", 315]]) g.push(at(a, 98, "d-inter", l));
+  g.push(`<path class="d-north" d="M0 -129l7 12h-14z"/>`);
   $("dial").innerHTML = g.join("");
 })();
+const dialTexts = [...$("dial").querySelectorAll("text")].map(el => [el, +el.dataset.a]);
 const PUNTOS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
 const NOMBRES = { N: "Norte", E: "Este", S: "Sur", O: "Oeste", NE: "Noreste", SE: "Sureste", SO: "Suroeste", NO: "Noroeste" };
 const CMP_NOTE = $("cNote").textContent;
@@ -947,9 +985,9 @@ function onHeading(h, acc) {
   if (h == null || isNaN(h)) return;
   gotReading = true;
   const bad = acc != null && acc < 0;
-  const meta = bad ? "Sin calibrar" : "Norte magnético" + (acc > 0 ? ` · ±${Math.round(acc)}°` : "");
-  if ($("cMeta").textContent !== meta) {
-    $("cMeta").textContent = meta;
+  const margin = bad ? "Sin calibrar" : acc > 0 ? `±${Math.round(acc)}°` : "–";
+  if ($("cInfo").hidden || $("cMargin").textContent !== margin) {
+    $("cInfo").hidden = false; $("cMargin").textContent = margin;
     $("cNote").textContent = bad ? "Brújula sin calibrar: aléjate de metales y mueve el móvil dibujando un ocho en el aire."
       : acc > 20 ? "Precisión baja: aléjate de imanes y metales y mueve el móvil dibujando un ocho." : CMP_NOTE;
   }
@@ -979,6 +1017,7 @@ function animate() {
         shown = (shown + d * 0.18 + 360) % 360;
         kick();
         $("dial").setAttribute("transform", `rotate(${(-shown).toFixed(2)})`);
+        for (const [el, a] of dialTexts) el.setAttribute("transform", `rotate(${(shown - a).toFixed(2)})`);
       }
       const deg = Math.round(target) % 360;
       if (deg !== lastDeg) {
@@ -1004,7 +1043,6 @@ function screenAngle() { return (screen.orientation && screen.orientation.angle)
 function startCompass() {
   if (cmpOn) return; cmpOn = true;
   $("cOn").hidden = true;
-  $("cMeta").textContent = "Norte magnético";
   if ("ondeviceorientationabsolute" in window) {
     // Android (Chrome): orientación absoluta respecto al norte
     addEventListener("deviceorientationabsolute", e => { if (e.alpha != null) onHeading(360 - e.alpha + screenAngle()); });
@@ -1014,7 +1052,7 @@ function startCompass() {
       else if (e.absolute && e.alpha != null) onHeading(360 - e.alpha + screenAngle());
     });
   }
-  setTimeout(() => { if (!gotReading) { $("cNote").textContent = "Este dispositivo no tiene brújula o no la deja usar al navegador. En un ordenador no funciona: úsala en el móvil."; $("cMeta").textContent = ""; } }, 3000);
+  setTimeout(() => { if (!gotReading) { $("cNote").textContent = "Este dispositivo no tiene brújula o no la deja usar al navegador. En un ordenador no funciona: úsala en el móvil."; } }, 3000);
 }
 async function enableCompass() {
   // En iPhone hay que pedir permiso tocando un botón
