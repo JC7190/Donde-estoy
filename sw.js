@@ -2,7 +2,7 @@
 // Se abre siempre con la copia guardada (rápido y sin cobertura);
 // la versión nueva se baja por detrás y se ve en la siguiente apertura.
 // Al publicar cambios, sube este número y también APP_VER en index.html
-const CACHE = "donde-estoy-v14";
+const CACHE = "donde-estoy-v15";
 const APP = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
   "maplibre-gl-5.24.0.js", "maplibre-gl-5.24.0.css"];
 // Direcciones que son la app en sí (la carpeta e index.html); ninguna otra se guarda como tal
