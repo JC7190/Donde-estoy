@@ -21,4 +21,4 @@ Se publica con GitHub Pages desde `main`. Archivos principales: `index.html` (to
 ## Versión
 
 Cada vez que se publiquen cambios hay que subir **a la vez** `APP_VER` en `index.html` y `CACHE` en `sw.js`
-(mismo número). La versión se ve abajo a la derecha de la app.
+(mismo número). La versión se ve abajo a la derecha en Ubicación y Brújula.
