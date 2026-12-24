@@ -333,7 +333,7 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
 <script>
 const $ = id => document.getElementById(id);
 // Versión de la app: súbela a la vez que CACHE en sw.js cada vez que publiques cambios
-const APP_VER = 17;
+const APP_VER = 18;
 $("ver").textContent = "v" + APP_VER;
 let pos = null;           // última posición
 let lastGeo = null;       // posición (y nivel de precisión) de la última dirección buscada
