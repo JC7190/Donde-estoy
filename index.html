@@ -19,7 +19,10 @@
    Azul = se puede tocar; rojo = emergencias. Grises más oscuros que los de Apple para leer al sol */
 :root {
   --bg: #F2F2F7; --card: #FFFFFF; --ink: #000000; --muted: #58585D; --tick: #A9A9B0; --fill: #E6E6EB; --seg-on: #FFFFFF;
-  --line: rgba(60,60,67,.18); --glass: rgba(255,255,255,.96); --shadow: 0 6px 24px rgba(0,0,0,.16);
+  --line: rgba(60,60,67,.18); --shadow: 0 6px 24px rgba(0,0,0,.16);
+  /* Paneles flotantes con aire de cristal: solo color y borde, sin desenfoque, para no cargar el móvil */
+  --glass: linear-gradient(rgba(255,255,255,.97), rgba(246,247,250,.93)); --tab-on: rgba(0,100,207,.13);
+  --rim: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(255,255,255,.8), 0 0 0 .5px rgba(0,0,0,.22), 0 8px 26px rgba(0,0,0,.18);
   --blue: #0064CF; --blue-btn: #0068D6; --sos: #DB261C; --red-text: #C4000F;
   --green: #34C759; --green-text: #1B6E35; --warn: #FF9500; --warn-text: #8A4B00;
   --nav-b: max(12px, env(safe-area-inset-bottom, 0px) - 10px);   /* de la barra de pestañas al borde */
@@ -30,7 +33,9 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #000000; --card: #1C1C1E; --ink: #FFFFFF; --muted: #AEAEB4; --tick: #636368; --fill: #2C2C2E; --seg-on: #636366;
-    --line: rgba(255,255,255,.16); --glass: rgba(38,38,40,.97); --shadow: 0 6px 24px rgba(0,0,0,.5);
+    --line: rgba(255,255,255,.16); --shadow: 0 6px 24px rgba(0,0,0,.5);
+    --glass: linear-gradient(rgba(62,62,67,.95), rgba(36,36,39,.94)); --tab-on: rgba(255,255,255,.07);
+    --rim: inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 .5px rgba(0,0,0,.8), 0 8px 26px rgba(0,0,0,.5);
     --blue: #4DA3FF; --blue-btn: #0A6FE0; --sos: #DD3027; --red-text: #FF6961;
     --green: #30D158; --green-text: #30D158; --warn: #FF9F0A; --warn-text: #FFB340;
   }
@@ -102,10 +107,10 @@ h1 { font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; font-weight: 7
 /* Pestañas flotantes, con el fondo liso por detrás para que no asome el texto al deslizar */
 body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto 0 0; height: calc(var(--nav-t) + 40px); background: linear-gradient(transparent, var(--bg) 10px); pointer-events: none; }
 .tabs { position: fixed; z-index: 10; bottom: var(--nav-b); left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); height: 64px;
-  display: flex; padding: 4px; border-radius: 32px; background: var(--glass); box-shadow: inset 0 0 0 .5px var(--line), var(--shadow); }
+  display: flex; padding: 4px; border-radius: 32px; background: var(--glass); box-shadow: var(--rim); }
 .tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 28px; font-size: .72rem; font-weight: 600; }
 .tabs button svg { width: 25px; height: 25px; }
-.tabs button[aria-selected="true"] { background: var(--fill); color: var(--blue); }
+.tabs button[aria-selected="true"] { background: var(--tab-on); color: var(--blue); }
 .pane { display: flex; flex-direction: column; gap: 10px; }
 
 /* iPhone pequeños: un poco más compacto para que quepa todo */
@@ -141,7 +146,7 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
 .mapbox { position: fixed; inset: 0; background: var(--bg); }
 #map { position: absolute; inset: 0; visibility: hidden; }
 .on-map header, .on-map .notice { position: relative; z-index: 3; }
-.on-map header { min-height: 44px; width: max-content; max-width: calc(100% - 44px); padding: 0 16px; border-radius: 22px; background: var(--glass); box-shadow: var(--shadow); }
+.on-map header { min-height: 44px; width: max-content; max-width: calc(100% - 44px); padding: 0 16px; border-radius: 22px; background: var(--glass); box-shadow: var(--rim); }
 .on-map h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .on-map #fixAcc { display: inline; color: var(--muted); font-weight: 500; }
 .on-map .radio { display: none; }
@@ -153,10 +158,10 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
 .gate-note { font-size: .9rem; color: var(--muted); text-align: center; max-width: 34ch; }
 .map-bottom { position: fixed; z-index: 3; bottom: calc(var(--nav-t) + 12px); left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
 .map-bottom > * { pointer-events: auto; }
-.map-btn { align-self: flex-end; width: 50px; height: 50px; border-radius: 50%; background: var(--glass); color: var(--blue); display: grid; place-items: center; box-shadow: var(--shadow); }
+.map-btn { align-self: flex-end; width: 50px; height: 50px; border-radius: 50%; background: var(--glass); color: var(--blue); display: grid; place-items: center; box-shadow: var(--rim); }
 .map-btn svg { width: 25px; height: 25px; }
-.map-btn.on { background: var(--blue-btn); color: #FFFFFF; }
-.dl { background: var(--glass); box-shadow: var(--shadow); }
+.map-btn.on { background: var(--blue-btn); color: #FFFFFF; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.18), var(--shadow); }
+.dl { background: var(--glass); box-shadow: var(--rim); border-radius: 28px; }
 .dl-title { font-size: 1.08rem; font-weight: 600; letter-spacing: -.01em; }
 .dl-state { font-size: .95rem; color: var(--muted); }
 .dl-state.ok { color: var(--green-text); font-weight: 600; }
@@ -328,7 +333,7 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
 <script>
 const $ = id => document.getElementById(id);
 // Versión de la app: súbela a la vez que CACHE en sw.js cada vez que publiques cambios
-const APP_VER = 16;
+const APP_VER = 17;
 $("ver").textContent = "v" + APP_VER;
 let pos = null;           // última posición
 let lastGeo = null;       // posición (y nivel de precisión) de la última dirección buscada
