@@ -14,7 +14,8 @@ Se publica con GitHub Pages desde `main`. Archivos principales: `index.html` (to
   - Sin internet, sin GPS, GPS quieto (el iPhone casi no da lecturas nuevas), lecturas antiguas.
   - Salir de la app y volver, cerrar y abrir, primera vez y siguientes.
   - Permisos denegados (ubicación, brújula) y funciones no disponibles (compartir, portapapeles).
-- Probar cada cambio en el navegador (Playwright) simulando esos casos antes de darlo por bueno.
+- `node pruebas/pruebas.js` abre la app en un navegador con el GPS, la brújula y las direcciones simulados, y dice qué falla.
+  Tiene que pasar antes de publicar. Si cambias algo que no cubre, añade su prueba en `pruebas/pruebas.js`.
   Decir con claridad lo que no se puede probar aquí (GPS real, brújula real, iPhone).
 - Es una app de emergencias: un dato antiguo o falso (posición, dirección) es peor que no mostrar nada.
 
