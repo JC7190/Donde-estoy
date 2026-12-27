@@ -23,3 +23,12 @@ Se publica con GitHub Pages desde `main`. Archivos principales: `index.html` (to
 
 Cada vez que se publiquen cambios hay que subir **a la vez** `APP_VER` en `index.html` y `CACHE` en `sw.js`
 (mismo número). La versión se ve abajo a la derecha en Ubicación y Brújula.
+
+## Dónde se trabaja
+
+GitHub es la única casa del proyecto, siempre en la rama `main`; lo que haya en los ordenadores son copias. Javi cambia
+entre móvil, torre y Mac, y se pierde si algo queda sin subir o en otra rama.
+
+- Al empezar: trae lo último de `main`. Si la copia tiene cambios sin subir, enséñaselos antes de tocar nada.
+- Al terminar, con las pruebas pasadas: únelo a `main`, súbelo y comprueba que está en GitHub.
+- Si queda a medias o espera su visto bueno: súbelo a una rama y dile cuál es y qué falta.
