@@ -31,4 +31,5 @@ entre móvil, torre y Mac, y se pierde si algo queda sin subir o en otra rama.
 
 - Al empezar: trae lo último de `main`. Si la copia tiene cambios sin subir, enséñaselos antes de tocar nada.
 - Al terminar, con las pruebas pasadas: únelo a `main`, súbelo y comprueba que está en GitHub.
+- `.githooks/pre-push` pasa las pruebas al subir a `main` y para la subida si fallan. No lo saltes con `--no-verify`.
 - Si queda a medias o espera su visto bueno: súbelo a una rama y dile cuál es y qué falta.

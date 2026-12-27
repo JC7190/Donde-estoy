@@ -1,0 +1,29 @@
+#!/bin/sh
+# Antes de subir a main, pasa las pruebas sobre lo que se va a subir y, si alguna falla, para la subida.
+# Las demás ramas se suben sin pruebas, para poder guardar trabajo a medias.
+# Lo activa .claude/settings.json al abrir la sesión; a mano: git config core.hooksPath .githooks
+SIN_HERRAMIENTAS=parar   # si faltan Node o Playwright: «parar» o «avisar»
+
+falta() {
+  echo "PRUEBAS SIN PASAR: en este equipo falta $1." >&2
+  [ "$SIN_HERRAMIENTAS" = avisar ] && { echo "Se sube igualmente. Díselo a Javi y pásalas en una sesión en la nube." >&2; return 0; }
+  echo "Subida a main parada. Súbelo a otra rama y únelo a main desde una sesión en la nube." >&2
+  return 1
+}
+
+while read -r _ sha destino _; do
+  [ "$destino" = refs/heads/main ] || continue
+  case "$sha" in *[!0]*) ;; *) continue ;; esac   # borrado de la rama: no hay nada que probar
+  command -v node >/dev/null 2>&1 || { falta Node || exit 1; continue; }
+
+  dir=$(mktemp -d) || exit 1
+  trap 'git worktree remove --force "$dir/copia" >/dev/null 2>&1; rmdir "$dir" 2>/dev/null' EXIT
+  git worktree add --quiet --detach "$dir/copia" "$sha" >&2 || exit 1
+  (cd "$dir/copia" && node pruebas/pruebas.js) >&2 </dev/null
+  case $? in
+    0) ;;
+    2) falta Playwright || exit 1 ;;
+    *) echo "Subida a main parada: arregla lo que falla y vuelve a subir." >&2; exit 1 ;;
+  esac
+done
+exit 0
