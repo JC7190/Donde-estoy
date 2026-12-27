@@ -33,5 +33,7 @@ entre móvil, torre y Mac, y se pierde si algo queda sin subir o en otra rama.
 - Al terminar, con las pruebas pasadas: únelo a `main`, súbelo y comprueba que está en GitHub.
   Javi da permiso explícito y permanente para subir a `main` desde cualquier sesión, también en la nube, aunque la sesión
   venga con su propia rama `claude/…`. No hace falta pedírselo cada vez.
+- Excepción: subir a `main` publica la app. Si cambia el aspecto, súbelo antes a otra rama, enséñale capturas en claro y
+  en oscuro y espera su visto bueno.
 - `.githooks/pre-push` pasa las pruebas al subir a `main` y para la subida si fallan. No lo saltes con `--no-verify`.
 - Si queda a medias o espera su visto bueno: súbelo a una rama y dile cuál es y qué falta.
