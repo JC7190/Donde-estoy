@@ -17,6 +17,7 @@ Se publica con GitHub Pages desde `main`. Archivos principales: `index.html` (to
 - `node pruebas/pruebas.js` abre la app en un navegador con el GPS, la brújula y las direcciones simulados, y dice qué falla.
   Tiene que pasar antes de publicar. Si cambias algo que no cubre, añade su prueba en `pruebas/pruebas.js`.
   Decir con claridad lo que no se puede probar aquí (GPS real, brújula real, iPhone).
+- Si la app pasa a usar archivos nuevos (letras, fondos, imágenes), añádelos a la lista `APP` de `sw.js`: si no, faltan sin conexión.
 - Es una app de emergencias: un dato antiguo o falso (posición, dirección) es peor que no mostrar nada.
 
 ## Versión
