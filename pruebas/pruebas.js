@@ -282,6 +282,7 @@ prueba('la versión es la misma en index.html y en sw.js, y los archivos que se 
   const html = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8');
   assert.strictEqual(html.match(/APP_VER = (\d+)/)[1], sw.match(/CACHE = "donde-estoy-v(\d+)"/)[1], 'APP_VER y CACHE no coinciden');
   for (const f of JSON.parse(sw.match(/const APP = (\[[^\]]*\])/)[1])) assert.ok(fs.existsSync(path.join(RAIZ, f)), `falta ${f}`);
+  for (const [, f] of html.matchAll(/url\(([^)]+)\)/g)) assert.ok(sw.includes(`"${f}"`), `${f} no está en la copia sin conexión`);
   assert.ok(sw.includes(`maplibre-gl-${html.match(/ML_VER = "([\d.]+)"/)[1]}.js`), 'sw.js guarda otra versión del programa del mapa');
 });
 

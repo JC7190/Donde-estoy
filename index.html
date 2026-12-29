@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#E9E1D1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12110F" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dónde estoy">
@@ -15,167 +15,227 @@
 <title>Dónde estoy</title>
 <meta name="description" content="Tu ubicación y coordenadas al momento para dársela a emergencias.">
 <style>
-/* Estética iOS: letra del sistema, fondo gris, tarjetas blancas y pestañas flotantes abajo.
-   Azul = se puede tocar; rojo = emergencias. Grises más oscuros que los de Apple para leer al sol */
+/* Estilo cristal: habitación desenfocada, tarjetas de cristal ahumado y un solo acento, el crema (negro en claro).
+   Relleno crema = elegido o principal; contorno fino = se puede tocar; rojo = solo emergencias (y el norte de la brújula).
+   Grises y grosores más marcados que en el estilo original, para leer al sol.
+   El CSS va aquí dentro y no en un archivo aparte: así la app nunca se abre sin conexión a medio vestir */
+@font-face { font-family: Lexend; font-weight: 300; src: url(lexend-300.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Lexend; font-weight: 400; src: url(lexend-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Lexend; font-weight: 500; src: url(lexend-500.woff2) format("woff2"); font-display: swap; }
 :root {
-  --bg: #F2F2F7; --card: #FFFFFF; --ink: #000000; --muted: #58585D; --tick: #A9A9B0; --fill: #E6E6EB; --seg-on: #FFFFFF;
-  --line: rgba(60,60,67,.18); --shadow: 0 6px 24px rgba(0,0,0,.16);
-  /* Paneles flotantes con aire de cristal: solo color y borde, sin desenfoque, para no cargar el móvil */
-  --glass: linear-gradient(rgba(255,255,255,.97), rgba(246,247,250,.93)); --tab-on: rgba(0,100,207,.13);
-  --rim: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(255,255,255,.8), 0 0 0 .5px rgba(0,0,0,.22), 0 8px 26px rgba(0,0,0,.18);
-  --blue: #0064CF; --blue-btn: #0068D6; --sos: #DB261C; --red-text: #C4000F;
-  --green: #34C759; --green-text: #1B6E35; --warn: #FF9500; --warn-text: #8A4B00;
+  --base: #12110F; --photo: url(fondo.jpg); --veil: rgba(18,17,15,.72);
+  --ink: #FBF9F4; --muted: #D8D4CA; --tick: #9A958A;
+  --cream: #F3ECD9; --on-cream: #1C1B19; --muted-cream: #4A463C;
+  --window: linear-gradient(145deg, rgba(64,63,59,.97), rgba(44,43,41,.98) 48%, rgba(31,30,29,.98));
+  --glass: linear-gradient(97deg, rgba(255,255,255,.15), rgba(255,255,255,.075) 36%, rgba(255,255,255,.14) 62%, rgba(255,255,255,.115));
+  --edge: rgba(255,255,255,.18); --edge-strong: rgba(255,255,255,.42); --track: rgba(255,255,255,.2);
+  --rim: inset 0 1px 0 rgba(255,255,255,.22); --shadow: 0 12px 34px rgba(0,0,0,.45); --bar-bg: #262422;
+  --sos: #DD2A20; --red-text: #FF9A8B; --green: #A9D3A0; --warn: #F2B866;
   --nav-b: max(12px, env(safe-area-inset-bottom, 0px) - 10px);   /* de la barra de pestañas al borde */
   --nav-t: calc(var(--nav-b) + 64px);                                      /* alto total que ocupa la barra */
-  --font: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font: Lexend, -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; --ease: cubic-bezier(.22,.8,.3,1);
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --bg: #000000; --card: #1C1C1E; --ink: #FFFFFF; --muted: #AEAEB4; --tick: #636368; --fill: #2C2C2E; --seg-on: #636366;
-    --line: rgba(255,255,255,.16); --shadow: 0 6px 24px rgba(0,0,0,.5);
-    --glass: linear-gradient(rgba(62,62,67,.95), rgba(36,36,39,.94)); --tab-on: rgba(255,255,255,.07);
-    --rim: inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 .5px rgba(0,0,0,.8), 0 8px 26px rgba(0,0,0,.5);
-    --blue: #4DA3FF; --blue-btn: #0A6FE0; --sos: #DD3027; --red-text: #FF6961;
-    --green: #30D158; --green-text: #30D158; --warn: #FF9F0A; --warn-text: #FFB340;
+    --base: #E9E1D1; --photo: url(fondo-claro.jpg); --veil: rgba(240,233,219,.76);
+    --ink: #201E1A; --muted: #4C473D; --tick: #8C8475;
+    --cream: #23201C; --on-cream: #F6EFDF; --muted-cream: #D9D2C2;
+    --window: linear-gradient(145deg, rgba(247,242,231,.97), rgba(240,233,219,.98) 48%, rgba(232,224,207,.98));
+    --glass: linear-gradient(97deg, rgba(255,255,255,.72), rgba(255,255,255,.52) 36%, rgba(255,255,255,.7) 62%, rgba(255,255,255,.62));
+    --edge: rgba(60,50,34,.18); --edge-strong: rgba(60,50,34,.5); --track: rgba(60,50,34,.17);
+    --rim: inset 0 1px 0 #FFFFFF; --shadow: 0 12px 34px rgba(80,64,40,.28); --bar-bg: #F5EFE2;
+    --sos: #D3190F; --red-text: #A82414; --green: #2F7A36; --warn: #A65F00;
   }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--base); }
 body {
-  background: var(--bg); color: var(--ink); font: 16px/1.4 var(--font); -webkit-tap-highlight-color: transparent;
+  color: var(--ink); font: 400 16px/1.4 var(--font); -webkit-tap-highlight-color: transparent;
   padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(var(--nav-t) + 8px) max(16px, env(safe-area-inset-left, 0px));
 }
+/* Fondo: la foto ya está desenfocada en el archivo, no gasta nada. El mismo fondo se repite por delante, solo en la franja
+   de abajo, para que no asome el texto por detrás del 112 y de las pestañas al deslizar */
+body::before, body:not(.on-map)::after, #pLoc::after { content: ""; position: fixed; inset: 0; pointer-events: none;
+  background: linear-gradient(var(--veil), var(--veil)), var(--photo) center / cover, var(--base); }
+body::before { z-index: -1; }
+body:not(.on-map)::after, #pLoc::after { --cover: calc(var(--nav-t) + 40px); z-index: 3;
+  -webkit-mask: linear-gradient(transparent calc(100% - var(--cover)), #000 calc(100% - var(--cover) + 10px)); mask: linear-gradient(transparent calc(100% - var(--cover)), #000 calc(100% - var(--cover) + 10px)); }
+#pLoc::after { --cover: calc(var(--nav-t) + 114px); }
 .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+.hero :focus-visible { outline-color: var(--on-cream); }
 
-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; padding: 0 4px; }
-h1 { font-size: clamp(1.65rem, 8.4vw, 2.05rem); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; margin: 0; white-space: nowrap; }
-.fix { font-size: .9rem; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--muted); font-variant-numeric: tabular-nums; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; padding: 0 2px; }
+h1 { font-size: clamp(1.5rem, 7.6vw, 2.05rem); line-height: 1.12; font-weight: 300; letter-spacing: -.025em; margin: 0; white-space: nowrap; }
+.fix { font-size: .82rem; line-height: 1.2; font-weight: 500; display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 12px; border-radius: 99px;
+  background: var(--bar-bg); box-shadow: inset 0 0 0 1px var(--edge); }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tick); flex: none; }
-.fix.live { color: var(--green-text); }
 .fix.live .dot { background: var(--green); }
-.fix.weak { color: var(--warn-text); }
+.fix.weak { box-shadow: inset 0 0 0 1.5px var(--warn); }
 .fix.weak .dot { background: var(--warn); }
 #fixAcc { display: none; }
 
-.card { background: var(--card); border-radius: 22px; padding: 14px 18px; min-width: 0; }
+.card { background: var(--glass); border: 1px solid var(--edge); border-radius: 24px; padding: 14px 17px; min-width: 0; }
+/* La tarjeta principal de cada pantalla, en el color de acento */
+.hero { background: var(--cream); border-color: var(--cream); color: var(--on-cream); --muted: var(--muted-cream); }
+.head { display: flex; align-items: center; gap: 12px; }
+.ico { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%; border: 1px solid var(--edge-strong); }
+.ico svg { width: 21px; height: 21px; }
+.hero .ico { background: var(--on-cream); border-color: var(--on-cream); color: var(--cream); }
+.head .t { font-size: 1.02rem; line-height: 1.3; color: inherit; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.label { font-size: .88rem; font-weight: 500; color: var(--muted); }
-.stamp { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.label { font-size: .86rem; color: var(--muted); }
+.stamp { white-space: nowrap; }
 .meta { font-size: .85rem; color: var(--muted); }
 
 /* Ubicación */
-.coords { font-size: clamp(1.6rem, 8.6vw, 2.25rem); line-height: 1.14; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 4px 0 8px; white-space: nowrap; }
-.coords.dec { font-size: clamp(2.4rem, 13vw, 3.3rem); line-height: 1.08; letter-spacing: -.035em; }
+.coords { font-size: clamp(1.45rem, 7.7vw, 2.1rem); line-height: 1.2; font-weight: 500; letter-spacing: -.02em; margin: 8px 0; white-space: nowrap; }
+.coords.dec { font-size: clamp(2.4rem, 13.4vw, 3.5rem); line-height: 1.08; font-weight: 400; letter-spacing: -.035em; }
 .coords span { display: block; }
-.coords.stale { color: var(--muted); opacity: .7; }
+.coords.stale { color: var(--muted); opacity: .78; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.facts b { display: block; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.fmt { display: flex; background: var(--fill); border-radius: 11px; padding: 3px; margin-top: 10px; }
-.fmt button { flex: 1 1 auto; min-width: 0; padding: 9px 3px; border-radius: 9px; font-size: clamp(.76rem, 3.5vw, .86rem); font-weight: 500; }
-.fmt button[aria-pressed="true"] { background: var(--seg-on); font-weight: 600; box-shadow: 0 1px 5px rgba(0,0,0,.18); }
-.fmt-hint { font-size: .8rem; color: var(--muted); margin-top: 6px; }
-.address { font-size: 1.3rem; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; margin-top: 3px; }
-.address.msg { font-size: 1rem; font-weight: 500; letter-spacing: 0; }
+.facts b { display: block; font-size: 1.25rem; line-height: 1.3; font-weight: 400; }
+.fmt { display: flex; border: 1px solid; border-color: color-mix(in srgb, currentColor 45%, transparent); border-radius: 99px; padding: 3px; margin: 12px -3px 0; }
+.fmt button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 3px; border-radius: 99px; font-size: clamp(.75rem, 3.45vw, .86rem); transition: background .25s, color .25s; }
+.fmt button[aria-pressed="true"] { background: var(--on-cream); color: var(--cream); font-weight: 500; }
+.fmt-hint { font-size: .8rem; color: var(--muted); margin-top: 7px; }
+.address { font-size: 1.3rem; line-height: 1.25; font-weight: 500; letter-spacing: -.015em; overflow-wrap: anywhere; margin-top: 8px; }
+.address.msg { font-size: 1rem; font-weight: 400; letter-spacing: 0; }
 .addr-sub { font-size: .98rem; overflow-wrap: anywhere; }
 #addrMeta { margin-top: 2px; }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.btn { display: flex; flex-direction: column; align-items: center; gap: 5px; background: var(--card); color: var(--blue); border-radius: 18px;
-  padding: 9px 4px; font-size: .88rem; font-weight: 600; text-align: center; text-decoration: none; }
-.btn svg { width: 25px; height: 25px; }
-/* El 112 se queda siempre a la vista sobre las pestañas, también en pantallas pequeñas */
-.call { position: sticky; bottom: calc(var(--nav-t) + 40px); z-index: 4; display: flex; align-items: center; justify-content: center; gap: 11px;
-  min-height: 58px; border-radius: 20px; background: var(--sos); color: #FFFFFF; font-size: 1.4rem; font-weight: 700; letter-spacing: -.015em; text-decoration: none; box-shadow: 0 0 0 6px var(--bg), 0 10px 0 6px var(--bg); }
-.call svg { width: 26px; height: 26px; }
+.btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; background: var(--glass); border: 1px solid var(--edge-strong); color: var(--ink); border-radius: 20px;
+  min-height: 64px; padding: 8px 4px; font-size: .86rem; font-weight: 500; text-align: center; text-decoration: none; transition: transform .15s; }
+.btn svg { width: 24px; height: 24px; }
+.btn:active, .call:active, .pill-btn:active, .gate-btn:active, .cmp-btn:active, .map-btn:active, .notice button:active { transform: scale(.97); }
+/* El 112 se queda siempre a la vista sobre las pestañas, también en pantallas pequeñas. Es lo único rojo y relleno */
+.call { position: sticky; bottom: calc(var(--nav-t) + 40px); z-index: 4; display: flex; align-items: center; justify-content: center; gap: 13px;
+  min-height: 66px; border-radius: 99px; background: var(--sos); color: #FFFFFF; font-size: 1.6rem; font-weight: 500; letter-spacing: -.015em; text-decoration: none; transition: transform .15s;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.5), 0 6px 20px rgba(200,20,10,.4); }
+.call svg { width: 29px; height: 29px; }
 /* El canal 16 también se queda a la vista, justo encima de las pestañas */
-.radio { position: sticky; bottom: calc(var(--nav-t) + 8px); z-index: 4; min-height: 22px; align-items: center; display: flex; justify-content: space-between; gap: 10px; padding: 0 6px; font-size: .82rem; color: var(--muted); }
-.radio b { color: var(--ink); font-weight: 600; }
-.ver { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.radio { position: sticky; bottom: calc(var(--nav-t) + 8px); z-index: 4; min-height: 22px; align-items: center; display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; font-size: clamp(.75rem, 3.4vw, .82rem); color: var(--muted); }
+.radio b { color: var(--ink); font-weight: 500; }
+.ver { white-space: nowrap; }
 
-.notice { background: var(--card); border-radius: 22px; padding: 16px 18px; font-size: .95rem; box-shadow: inset 0 0 0 2px var(--warn); }
-.notice b { display: block; font-size: 1.05rem; margin-bottom: 3px; }
-.notice button, .pill-btn { background: var(--blue-btn); color: #FFFFFF; border-radius: 99px; padding: 10px 18px; font-weight: 600; font-size: .95rem; }
+.notice { background: var(--glass); border-radius: 24px; padding: 16px 18px; font-size: .95rem; box-shadow: inset 0 0 0 2px var(--warn); }
+.on-map .notice { background: var(--window); }
+.notice b { display: block; font-size: 1.05rem; font-weight: 500; margin-bottom: 3px; }
+.notice button, .pill-btn { background: var(--cream); color: var(--on-cream); border-radius: 99px; min-height: 44px; padding: 0 18px; font-weight: 500; font-size: .95rem; transition: transform .15s; }
 .notice button { margin-top: 12px; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-t) + 12px); z-index: 20; width: max-content; max-width: calc(100% - 32px);
-  background: #1C1C1E; color: #FFFFFF; font-size: .95rem; font-weight: 500; text-align: center; padding: 12px 18px; border-radius: 18px; box-shadow: 0 0 0 1px rgba(255,255,255,.14), var(--shadow); }
+  background: var(--cream); color: var(--on-cream); font-size: .95rem; font-weight: 500; text-align: center; padding: 12px 20px; border-radius: 24px; box-shadow: 0 0 0 1px var(--edge), var(--shadow); }
 .toast:empty { display: none; }
 
-/* Pestañas flotantes, con el fondo liso por detrás para que no asome el texto al deslizar */
-body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto 0 0; height: calc(var(--nav-t) + 40px); background: linear-gradient(transparent, var(--bg) 10px); pointer-events: none; }
-.tabs { position: fixed; z-index: 10; bottom: var(--nav-b); left: 50%; transform: translateX(-50%); width: min(340px, calc(100% - 32px)); height: 64px;
-  display: flex; padding: 4px; border-radius: 32px; background: var(--glass); box-shadow: var(--rim); }
-.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 28px; font-size: .72rem; font-weight: 600; }
-.tabs button svg { width: 25px; height: 25px; }
-.tabs button[aria-selected="true"] { background: var(--tab-on); color: var(--blue); }
+/* Pestañas flotantes. El <i> es la píldora que se desliza hasta la elegida */
+.tabs { position: fixed; z-index: 10; bottom: var(--nav-b); left: 50%; transform: translateX(-50%); width: min(360px, calc(100% - 32px)); height: 64px;
+  display: flex; padding: 4px; border-radius: 99px; background: var(--bar-bg); border: 1px solid var(--edge-strong); box-shadow: var(--shadow); }
+.tabs i { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 99px; background: var(--cream); transition: transform .4s var(--ease); }
+#tCmp[aria-selected="true"] ~ i { transform: translateX(100%); }
+#tMap[aria-selected="true"] ~ i { transform: translateX(200%); }
+.tabs button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 99px; font-size: .75rem; transition: color .25s; }
+.tabs button svg { width: 24px; height: 24px; }
+.tabs button[aria-selected="true"] { color: var(--on-cream); font-weight: 500; }
 .pane { display: flex; flex-direction: column; gap: 10px; }
 
-/* iPhone pequeños: un poco más compacto para que quepa todo */
+/* iPhone pequeños: más compacto para que quepa todo */
 @media (max-height: 780px) {
   .wrap, .pane { gap: 8px; }
-  .card { padding-block: 12px; }
-  .coords.dec { font-size: clamp(2.4rem, 11.8vw, 3.3rem); }
+  .card { padding-block: 11px; }
+  .head .ico { display: none; }
+  .head > div { flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .head .t { font-size: .92rem; }
+  .coords { margin: 4px 0 6px; }
+  .coords.dec { font-size: clamp(2.3rem, 11.8vw, 3.3rem); }
+  .facts b { font-size: 1.12rem; }
+  .fmt { margin-top: 8px; }
+  .address { margin-top: 2px; }
+  .btn { min-height: 58px; padding: 6px 4px; }
+  .call { min-height: 62px; }
+}
+
+/* iPhone SE: además, datos más juntos para que Compartir, Copiar y el 112 se vean sin deslizar */
+@media (max-height: 700px) {
+  .wrap, .pane { gap: 7px; }
+  .card { padding-block: 8px; }
+  .coords.dec { font-size: clamp(2.2rem, 11.2vw, 3rem); line-height: 1.04; }
+  .coords { margin: 2px 0 4px; }
+  .facts > div { display: flex; align-items: baseline; gap: 7px; }
+  .cmp-info > div { display: block; }
+  .fmt { margin-top: 6px; }
+  .fmt-hint { margin-top: 4px; }
+  .address { font-size: 1.18rem; }
+  .btn { min-height: 52px; gap: 2px; padding: 4px; }
+  .btn svg { width: 22px; height: 22px; }
 }
 
 /* Brújula */
 #pCmp { align-items: center; }
-.cmp-read { text-align: center; }
-.cmp-deg { font-size: clamp(3.6rem, 21vw, 5.4rem); line-height: 1; font-weight: 300; letter-spacing: -.04em; font-variant-numeric: tabular-nums; text-indent: .28em; }
-.cmp-dir { font-size: 1.3rem; font-weight: 600; color: var(--muted); }
-.dialbox { width: min(100%, 370px, max(230px, 100vh - 460px)); }
+.cmp-read { align-self: stretch; text-align: center; padding-block: 10px 12px; }
+.cmp-deg { font-size: clamp(3.5rem, 19vw, 5rem); line-height: 1.04; font-weight: 300; letter-spacing: -.04em; text-indent: .28em; }
+.cmp-dir { font-size: 1.3rem; line-height: 1.3; font-weight: 500; }
+.dialbox { width: min(100%, 370px, max(230px, 100vh - 500px)); }
 .dialbox svg { width: 100%; display: block; }
+.d-face { fill: var(--face); stroke: var(--edge); stroke-width: 1; }
+.dialbox { --face: rgba(255,255,255,.07); }
+@media (prefers-color-scheme: light) { .dialbox { --face: rgba(255,255,255,.55); } }
 .d-tick { stroke: var(--tick); stroke-width: 1.5; stroke-linecap: round; }
-.d-tick.big { stroke: var(--ink); stroke-width: 2.6; }
+.d-tick.big { stroke: var(--ink); stroke-width: 2.8; }
 .dialbox text { font-family: var(--font); text-anchor: middle; dominant-baseline: central; }
-.d-num { font-size: 13.5px; font-weight: 500; fill: var(--muted); }
-.d-card { font-size: 27px; font-weight: 700; fill: var(--ink); }
-.d-card.n, .d-north { fill: var(--sos); }
-.d-inter { font-size: 14.5px; font-weight: 600; fill: var(--muted); }
-.d-mark { stroke: var(--blue); stroke-width: 5; stroke-linecap: round; }
-.d-arrow { fill: var(--blue); }
+.d-num { font-size: 13.5px; font-weight: 400; fill: var(--muted); }
+.d-card { font-size: 28px; font-weight: 500; fill: var(--ink); }
+.d-card.n, .d-north { fill: var(--north); }
+.dialbox { --north: #FF7466; }
+@media (prefers-color-scheme: light) { .dialbox { --north: #C4170D; } }
+.d-inter { font-size: 15px; font-weight: 400; fill: var(--muted); }
+.d-mark { stroke: var(--cream); stroke-width: 6; stroke-linecap: round; }
+.d-arrow { fill: var(--cream); }
 /* Sin calibrar: esfera apagada, para que no parezca que señala un rumbo */
 .dialbox.off { opacity: .2; }
-.cmp-btn { background: var(--blue-btn); color: #FFFFFF; border-radius: 99px; padding: 15px 28px; font-size: 1.1rem; font-weight: 600; }
-.cmp-info { align-self: stretch; padding-block: 12px; }
+.cmp-btn { background: var(--cream); color: var(--on-cream); border-radius: 99px; min-height: 54px; padding: 0 30px; font-size: 1.1rem; font-weight: 500; transition: transform .15s; }
+.cmp-info { align-self: stretch; padding-block: 11px; }
 .cmp-note { font-size: .9rem; color: var(--muted); text-align: center; max-width: 44ch; }
 
 /* Mapa a pantalla completa: lo demás flota encima */
-.mapbox { position: fixed; inset: 0; background: var(--bg); }
+.mapbox { position: fixed; inset: 0; }
 #map { position: absolute; inset: 0; visibility: hidden; }
 .on-map header, .on-map .notice { position: relative; z-index: 3; }
-.on-map header { min-height: 44px; width: max-content; max-width: calc(100% - 44px); padding: 0 16px; border-radius: 22px; background: var(--glass); box-shadow: var(--rim); }
+.on-map header { min-height: 44px; width: max-content; max-width: calc(100% - 44px); padding: 0; }
+.on-map .fix { min-height: 44px; padding: 5px 16px; font-size: .88rem; box-shadow: inset 0 0 0 1px var(--edge-strong), var(--shadow); }
+.on-map .fix.weak { box-shadow: inset 0 0 0 1.5px var(--warn), var(--shadow); }
 .on-map h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.on-map #fixAcc { display: inline; color: var(--muted); font-weight: 500; }
+.on-map #fixAcc { display: inline; color: var(--muted); font-weight: 400; }
 .on-map .radio { display: none; }
-.map-msg { position: relative; z-index: 3; background: rgba(28,28,30,.94); color: #FFFFFF; border-radius: 18px; padding: 12px 16px; font-size: .92rem; }
-.map-gate { position: absolute; inset: 0 0 var(--sheet, 270px); padding: 0 24px; display: grid; place-content: center; justify-items: center; gap: 12px; }
-.gate-btn { display: flex; align-items: center; gap: 10px; background: var(--blue-btn); color: #FFFFFF; border-radius: 99px; padding: 16px 26px; font-size: 1.15rem; font-weight: 600; }
+.map-msg { position: relative; z-index: 3; background: var(--window); border: 1px solid var(--edge-strong); border-radius: 20px; padding: 12px 16px; font-size: .92rem; box-shadow: var(--shadow); }
+.map-gate { position: absolute; inset: 0 0 var(--sheet, 270px); padding: 0 24px; display: grid; place-content: center; justify-items: center; gap: 14px; }
+.gate-btn { display: flex; align-items: center; gap: 11px; background: var(--cream); color: var(--on-cream); border-radius: 99px; min-height: 58px; padding: 0 28px; font-size: 1.15rem; font-weight: 500; transition: transform .15s; }
 .gate-btn svg { width: 24px; height: 24px; }
 .gate-btn:disabled, .pill-btn:disabled { opacity: .5; }
 .gate-note { font-size: .9rem; color: var(--muted); text-align: center; max-width: 34ch; }
 .map-bottom { position: fixed; z-index: 3; bottom: calc(var(--nav-t) + 12px); left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
 .map-bottom > * { pointer-events: auto; }
-.map-btn { align-self: flex-end; width: 50px; height: 50px; border-radius: 50%; background: var(--glass); color: var(--blue); display: grid; place-items: center; box-shadow: var(--rim); }
+.map-btn { align-self: flex-end; width: 52px; height: 52px; border-radius: 50%; background: var(--bar-bg); border: 1px solid var(--edge-strong); display: grid; place-items: center; box-shadow: var(--shadow); transition: background .25s, color .25s, transform .15s; }
 .map-btn svg { width: 25px; height: 25px; }
-.map-btn.on { background: var(--blue-btn); color: #FFFFFF; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.18), var(--shadow); }
-.dl { background: var(--glass); box-shadow: var(--rim); border-radius: 28px; }
-.dl-title { font-size: 1.08rem; font-weight: 600; letter-spacing: -.01em; }
-.dl-state { font-size: .95rem; color: var(--muted); }
-.dl-state.ok { color: var(--green-text); font-weight: 600; }
+.map-btn.on { background: var(--cream); border-color: var(--cream); color: var(--on-cream); }
+.dl { background: var(--window); box-shadow: var(--rim), var(--shadow); border-radius: 28px; }
+.dl-title { font-size: 1.08rem; line-height: 1.3; }
+.dl-state { font-size: .92rem; color: var(--muted); }
+.dl-state.ok { color: var(--green); font-weight: 500; }
 .pill-btn { flex: none; }
-.bar { height: 7px; border-radius: 99px; background: var(--fill); overflow: hidden; margin-top: 12px; }
-.bar span { display: block; height: 100%; width: 0; background: var(--blue-btn); transition: width .3s; }
-.dl-foot { border-top: 1px solid var(--line); margin-top: 11px; padding-top: 9px; }
-.dl-del { flex: none; color: var(--red-text); font-size: .92rem; font-weight: 600; padding: 6px 0 6px 10px; }
+.bar { height: 7px; border-radius: 99px; background: var(--track); overflow: hidden; margin-top: 12px; }
+.bar span { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--cream); transition: width .3s; }
+.dl-foot { border-top: 1px solid var(--edge); margin-top: 11px; padding-top: 9px; }
+.dl-del { flex: none; color: var(--red-text); font-size: .92rem; font-weight: 500; min-height: 44px; padding: 0 0 0 10px; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
 .on-map .maplibregl-ctrl-top-right { top: calc(11px + env(safe-area-inset-top, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); }
 .on-map .maplibregl-ctrl-bottom-left { bottom: var(--sheet, 270px); left: max(6px, env(safe-area-inset-left, 0px)); }
 /* Escala: solo una línea fina, para no tapar el mapa; el borde de contraste la separa de las carreteras */
 .on-map .maplibregl-ctrl-scale { --halo: #FFFFFF; height: 24px; padding: 0 7px; background: linear-gradient(currentColor, currentColor) left bottom / 2px 8px no-repeat, linear-gradient(currentColor, currentColor) right bottom / 2px 8px no-repeat;
-  border: 0 solid currentColor; border-bottom-width: 2px; color: #000000; font: 600 14px/20px var(--font); white-space: nowrap;
+  border: 0 solid currentColor; border-bottom-width: 2px; color: #000000; font: 500 14px/20px var(--font); white-space: nowrap;
   filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1px var(--halo)); }
 @media (prefers-color-scheme: dark) { .on-map .maplibregl-ctrl-scale { --halo: #000000; color: #FFFFFF; } }
 .me { width: 56px; height: 56px; pointer-events: none; }
@@ -199,6 +259,41 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
 @media (max-height: 640px) {
   .on-map .notice:not([hidden]) ~ #pMap > :is(.map-bottom, .map-msg) { display: none; }
 }
+/* Ordenador y tablet tumbada: ventana sobre la habitación, con las pestañas arriba y dos columnas */
+@media (min-width: 900px) and (min-height: 600px) {
+  :root { --veil: transparent; --nav-b: 24px; --nav-t: 12px; }
+  body { min-height: 100vh; display: grid; align-items: center; padding: 32px 40px; }
+  body:not(.on-map)::after, #pLoc::after { display: none; }
+  .wrap { position: relative; width: 100%; max-width: 980px; gap: 16px; }
+  body:not(.on-map) .wrap { padding: 92px 32px 24px; border-radius: 34px; background: var(--window); box-shadow: var(--rim), inset 0 0 0 1px var(--edge), 0 30px 80px rgba(0,0,0,.4); }
+  .tabs { position: absolute; top: 20px; bottom: auto; height: 54px; background: none; box-shadow: none; }
+  .tabs button { font-size: .88rem; }
+  .tabs button svg { display: none; }
+  .on-map .tabs { position: fixed; background: var(--bar-bg); box-shadow: var(--shadow); }
+  h1 { font-size: 2.6rem; }
+  .fix { font-size: .9rem; min-height: 40px; padding: 5px 16px; }
+  .call, .radio { position: static; }
+  .coords.dec { font-size: 3.7rem; }
+  #pLoc { display: grid; grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr auto auto; gap: 14px; }
+  #pLoc .hero { grid-row: 1 / 4; padding: 22px 24px; display: flex; flex-direction: column; }
+  #pLoc .hero .coords { margin-block: auto; padding-block: 20px; }
+  #pLoc .card:not(.hero) { padding: 20px 22px; }
+  #pCmp { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto auto auto; gap: 14px 28px; justify-items: center; }
+  #pCmp > * { grid-column: 1; }
+  #pCmp .cmp-read { align-self: stretch; justify-self: stretch; display: grid; align-content: center; }
+  #pCmp .cmp-info { justify-self: stretch; }
+  #pCmp .dialbox { grid-column: 2; grid-row: 1 / 5; width: min(100%, 400px); }
+  .on-map body, body.on-map { align-items: start; padding-top: 24px; }
+  .on-map .wrap { max-width: none; }
+  .on-map header { min-height: 54px; }
+  .on-map .notice, .map-msg { width: min(520px, 100%); align-self: center; }
+}
+/* Entrada: las tarjetas suben un poco, una tras otra. El 112 y la tarjeta del mapa (que se mide al abrir) no se mueven */
+@media (prefers-reduced-motion: no-preference) {
+  .in { animation: in .4s var(--ease) both; animation-delay: calc(var(--n, 0) * 40ms); }
+  @keyframes in { from { opacity: 0; transform: translateY(10px); } }
+}
+@media (prefers-reduced-motion: reduce) { .btn, .call, .tabs i, .tabs button, .fmt button, .pill-btn, .gate-btn, .cmp-btn, .map-btn, .notice button { transition: none; } }
 </style>
 </head>
 <body>
@@ -221,16 +316,20 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>
       Mapa
     </button>
+    <i aria-hidden="true"></i>
   </div>
 
   <!-- Fuera de las pestañas: el aviso se ve también si la app se abre en Brújula o Mapa -->
   <div class="notice" id="notice" hidden></div>
 
   <div class="pane" id="pLoc" role="tabpanel" aria-labelledby="tLoc">
-  <section class="card">
-    <div class="row">
-      <div class="label">Coordenadas</div>
-      <div class="label stamp"><span id="fixDate"></span> · <span id="fixTime"></span></div>
+  <section class="card hero in">
+    <div class="head">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 1.500v5M12 17.500v5M1.500 12h5M17.500 12h5"/></svg></span>
+      <div>
+        <div class="t">Coordenadas</div>
+        <div class="label stamp"><span id="fixDate"></span> · <span id="fixTime"></span></div>
+      </div>
     </div>
     <div class="coords dec" id="dec"><span>–</span><span>–</span></div>
     <div class="facts">
@@ -247,14 +346,17 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
     <div class="fmt-hint" id="fmtHint"></div>
   </section>
 
-  <section class="card">
-    <div class="label">Dirección aproximada</div>
+  <section class="card in" style="--n:1">
+    <div class="head">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>
+      <div class="t">Dirección aproximada</div>
+    </div>
     <div class="address" id="addr">–</div>
     <div class="addr-sub" id="addrSub"></div>
     <div class="meta" id="addrMeta">Necesita internet. Las coordenadas funcionan sin cobertura de datos.</div>
   </section>
 
-  <div class="actions">
+  <div class="actions in" style="--n:2">
     <button class="btn" id="share" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.500V3M8 6.500 12 2.700l4 3.800M8 10H6.500A1.500 1.500 0 0 0 5 11.500v8A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500v-8a1.500 1.500 0 0 0-1.500-1.500H16"/></svg>
       Compartir
@@ -276,12 +378,12 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
   </div>
 
   <div class="pane" id="pCmp" role="tabpanel" aria-labelledby="tCmp" hidden>
-    <div class="cmp-read">
+    <div class="card hero cmp-read in">
       <div class="cmp-deg" id="cDeg">···°</div>
       <div class="cmp-dir" id="cDir">&nbsp;</div>
     </div>
     <div class="dialbox" id="dialbox">
-      <svg viewBox="-184 -178 368 356" aria-hidden="true"><g id="dial"></g><line class="d-mark" y1="-160" y2="-128"/><path class="d-arrow" d="M0 -76 L15 14 Q0 5 -15 14z"/></svg>
+      <svg viewBox="-184 -178 368 356" aria-hidden="true"><circle class="d-face" r="154"/><g id="dial"></g><line class="d-mark" y1="-155" y2="-128"/><path class="d-arrow" d="M0 -76 L15 14 Q0 5 -15 14z"/></svg>
     </div>
     <button class="cmp-btn" id="cOn" type="button">Activar brújula</button>
     <section class="card facts cmp-info" id="cInfo" hidden>
@@ -333,7 +435,7 @@ body:not(.on-map)::after { content: ""; position: fixed; z-index: 3; inset: auto
 <script>
 const $ = id => document.getElementById(id);
 // Versión de la app: súbela a la vez que CACHE en sw.js cada vez que publiques cambios
-const APP_VER = 18;
+const APP_VER = 19;
 $("ver").textContent = "v" + APP_VER;
 let pos = null;           // última posición
 let lastGeo = null;       // posición (y nivel de precisión) de la última dirección buscada
