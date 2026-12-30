@@ -289,6 +289,9 @@ prueba('descarga que falla con la tarjeta plegada: se abre para decir por qué',
 });
 
 // ---------- App ----------
+prueba('la esfera no se calcula con 100vh, que en el iPhone instalado sale mal', async () => {
+  assert.doesNotMatch(fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').match(/\.dialbox \{ width[^}]*\}/)[0], /vh/);
+});
 prueba('Ubicación y Brújula caben sin deslizar en los iPhone, con la barra de hora y la franja de abajo', async p => {
   await abrir(p, { cc: () => CC, osm: () => OSM }); const { page } = p;
   const cdp = await p.ctx.newCDPSession(page);
@@ -303,7 +306,13 @@ prueba('Ubicación y Brújula caben sin deslizar en los iPhone, con la barra de 
     await page.locator('#tLoc').click();
     for (const f of ['dec', 'dms', 'dm', 'utm', 'mgrs']) { await page.locator(`[data-f=${f}]`).click(); const l = await libre(); if (process.env.VER) console.log(n, f, l); assert.ok(l >= 8, `${n}, ${f}: faltan ${8 - l} px`); }
     await page.locator('#tCmp').click(); await page.evaluate(() => { startCompass(); onHeading(332, 10); });
-    const l = await libre(); if (process.env.VER) console.log(n, 'brújula', l); assert.ok(l >= 8, `${n}, brújula: faltan ${8 - l} px`);
+    // También con el aviso largo de sin calibrar, y al volver a la normalidad. La nota no entra en la franja que se desvanece (40 px)
+    for (const margen of [10, -1, 10]) {
+      await page.evaluate(m => onHeading(332, m), margen); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const [nota, esfera, sobra] = await page.evaluate(() => { scrollTo(0, 0); return [document.querySelector('.tabs').getBoundingClientRect().top - document.getElementById('cNote').getBoundingClientRect().bottom, document.getElementById('dialbox').offsetWidth, document.documentElement.scrollHeight - innerHeight]; });
+      if (process.env.VER) console.log(n, 'brújula', margen, Math.round(nota), esfera, sobra);
+      assert.ok(nota >= 44, `${n}, brújula: la nota se pisa (${Math.round(nota)} px)`); assert.strictEqual(sobra, 0, `${n}, brújula: hay que deslizar`); assert.ok(esfera >= 190);
+    }
   }
 });
 prueba('no se sale de la pantalla en ningún móvil', async p => {
