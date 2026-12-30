@@ -142,7 +142,25 @@ h1 { font-size: clamp(1.5rem, 7.6vw, 2.05rem); line-height: 1.12; font-weight: 3
 .tabs button[aria-selected="true"] { color: var(--on-cream); font-weight: 500; }
 .pane { display: flex; flex-direction: column; gap: 10px; }
 
-/* iPhone pequeños: más compacto para que quepa todo */
+/* iPhone normales: la barra de hora y la franja de abajo quitan unos 95 px. Algo más junto para que quepa todo sin deslizar */
+@media (max-height: 850px) {
+  .wrap, .pane { gap: 8px; }
+  .card { padding-block: 11px; }
+  .ico { width: 38px; height: 38px; }
+  .card:not(.hero) .ico { width: 28px; height: 28px; }
+  .card:not(.hero) .ico svg { width: 16px; height: 16px; }
+  .card:not(.hero) .head { gap: 9px; }
+  .coords { margin: 5px 0 6px; }
+  .coords.dec { font-size: clamp(2.3rem, 12.6vw, 3.3rem); }
+  #pLoc .facts > div { display: flex; align-items: baseline; gap: 8px; }
+  .fmt { margin-top: 8px; }
+  .fmt-hint { margin-top: 5px; }
+  .address { margin-top: 5px; }
+  .btn { min-height: 60px; padding: 6px 4px; }
+  .call { min-height: 62px; }
+  .cmp-deg { font-size: clamp(3.3rem, 17.5vw, 4.6rem); }
+}
+/* iPhone pequeños: sin iconos en las tarjetas */
 @media (max-height: 780px) {
   .wrap, .pane { gap: 8px; }
   .card { padding-block: 11px; }
@@ -161,15 +179,17 @@ h1 { font-size: clamp(1.5rem, 7.6vw, 2.05rem); line-height: 1.12; font-weight: 3
 /* iPhone SE: además, datos más juntos para que Compartir, Copiar y el 112 se vean sin deslizar */
 @media (max-height: 700px) {
   .wrap, .pane { gap: 7px; }
-  .card { padding-block: 8px; }
+  .card { padding-block: 7px; }
   .coords.dec { font-size: clamp(2.2rem, 11.2vw, 3rem); line-height: 1.04; }
   .coords { margin: 2px 0 4px; }
-  .facts > div { display: flex; align-items: baseline; gap: 7px; }
-  .cmp-info > div { display: block; }
+  .cmp-read { padding-block: 5px 8px; }
+  .cmp-deg { font-size: 3.2rem; }
+  .cmp-info { padding-block: 7px; }
   .fmt { margin-top: 6px; }
   .fmt-hint { margin-top: 4px; }
   .address { font-size: 1.18rem; }
-  .btn { min-height: 52px; gap: 2px; padding: 4px; }
+  .btn { min-height: 48px; gap: 1px; padding: 3px 4px; }
+  .call { min-height: 56px; font-size: 1.5rem; }
   .btn svg { width: 22px; height: 22px; }
 }
 
@@ -178,7 +198,7 @@ h1 { font-size: clamp(1.5rem, 7.6vw, 2.05rem); line-height: 1.12; font-weight: 3
 .cmp-read { align-self: stretch; text-align: center; padding-block: 10px 12px; }
 .cmp-deg { font-size: clamp(3.5rem, 19vw, 5rem); line-height: 1.04; font-weight: 300; letter-spacing: -.04em; text-indent: .28em; }
 .cmp-dir { font-size: 1.3rem; line-height: 1.3; font-weight: 500; }
-.dialbox { width: min(100%, 370px, max(230px, 100vh - 500px)); }
+.dialbox { width: min(100%, 370px, max(220px, 100vh - 392px - var(--nav-t))); }
 .dialbox svg { width: 100%; display: block; }
 .d-face { fill: var(--face); stroke: var(--edge); stroke-width: 1; }
 .dialbox { --face: rgba(255,255,255,.07); }
@@ -218,9 +238,12 @@ h1 { font-size: clamp(1.5rem, 7.6vw, 2.05rem); line-height: 1.12; font-weight: 3
 .gate-note { font-size: .9rem; color: var(--muted); text-align: center; max-width: 34ch; }
 .map-bottom { position: fixed; z-index: 3; bottom: calc(var(--nav-t) + 12px); left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
 .map-bottom > * { pointer-events: auto; }
-.map-btn { align-self: flex-end; width: 52px; height: 52px; border-radius: 50%; background: var(--bar-bg); border: 1px solid var(--edge-strong); display: grid; place-items: center; box-shadow: var(--shadow); transition: background .25s, color .25s, transform .15s; }
+.map-btns { align-self: flex-end; display: flex; flex-direction: column; gap: 10px; }
+.map-btn { position: relative; width: 52px; height: 52px; border-radius: 50%; background: var(--bar-bg); border: 1px solid var(--edge-strong); display: grid; place-items: center; box-shadow: var(--shadow); transition: background .25s, color .25s, transform .15s; }
 .map-btn svg { width: 25px; height: 25px; }
 .map-btn.on { background: var(--cream); border-color: var(--cream); color: var(--on-cream); }
+/* Aviso en el botón mientras el mapa sin conexión no está completo */
+.map-btn.todo::after { content: ""; position: absolute; top: 1px; right: 1px; width: 13px; height: 13px; border-radius: 50%; background: var(--warn); border: 2px solid var(--bar-bg); }
 .dl { background: var(--window); box-shadow: var(--rim), var(--shadow); border-radius: 28px; }
 .dl-title { font-size: 1.08rem; line-height: 1.3; }
 .dl-state { font-size: .92rem; color: var(--muted); }
@@ -250,7 +273,7 @@ h1 { font-size: clamp(1.5rem, 7.6vw, 2.05rem); line-height: 1.12; font-weight: 3
 @media (max-height: 500px) and (min-width: 560px) {
   .on-map .tabs { left: auto; right: max(16px, env(safe-area-inset-right, 0px)); transform: none; width: min(320px, calc(50% - 24px)); }
   .map-bottom { left: max(16px, env(safe-area-inset-left, 0px)); transform: none; bottom: var(--nav-b); width: min(380px, calc(50% - 24px)); }
-  .map-btn { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--nav-t) + 12px); }
+  .map-btns { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--nav-t) + 12px); }
   .on-map .wrap { max-width: none; }
   .on-map .notice, .map-msg { width: min(520px, 100%); align-self: center; }
   .map-gate { padding-left: 50%; inset: 0 0 var(--nav-t); }
@@ -406,10 +429,15 @@ h1 { font-size: clamp(1.5rem, 7.6vw, 2.05rem); line-height: 1.12; font-weight: 3
     </div>
     <div class="map-msg" id="mMsg" role="status" hidden></div>
     <div class="map-bottom" id="mBottom">
+      <div class="map-btns">
+      <button type="button" class="map-btn" id="mDl" aria-label="Mapa sin conexión" aria-expanded="false" aria-controls="dlCard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500M4.500 17v1.500a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V17"/></svg>
+      </button>
       <button type="button" class="map-btn" id="mCenter" aria-label="Centrar en mi posición" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 3.500 3.500 10.800l7.300 2.400 2.400 7.300z"/></svg>
       </button>
-      <section class="card dl" id="dlCard">
+      </div>
+      <section class="card dl" id="dlCard" hidden>
         <div class="row">
           <div>
             <div class="dl-title">Mapa sin conexión</div>
@@ -435,7 +463,7 @@ h1 { font-size: clamp(1.5rem, 7.6vw, 2.05rem); line-height: 1.12; font-weight: 3
 <script>
 const $ = id => document.getElementById(id);
 // Versión de la app: súbela a la vez que CACHE en sw.js cada vez que publiques cambios
-const APP_VER = 19;
+const APP_VER = 20;
 $("ver").textContent = "v" + APP_VER;
 let pos = null;           // última posición
 let lastGeo = null;       // posición (y nivel de precisión) de la última dirección buscada
@@ -875,14 +903,19 @@ function openMap() {
 const landMQ = matchMedia("(max-height: 500px) and (min-width: 560px)");
 function layoutMap() {
   if ($("pMap").hidden) return;
-  const card = $("dlCard").getBoundingClientRect();
-  if (!card.height) return;
-  const sheet = Math.round(innerHeight - card.top) + 6;
+  // Con la tarjeta plegada, el mapa llega hasta las pestañas (o hasta abajo, si las pestañas no están debajo)
+  const open = !$("dlCard").hidden, card = $("dlCard").getBoundingClientRect(), tabs = document.querySelector(".tabs").getBoundingClientRect();
+  if (open && !card.height) return;
+  const under = !landMQ.matches && tabs.top > innerHeight / 2;
+  const sheet = Math.round(innerHeight - (open ? card.top : under ? tabs.top : innerHeight - 6)) + 6;
   document.body.style.setProperty("--sheet", sheet + "px");
   if (!map) return;
-  const pad = landMQ.matches ? { top: 0, bottom: 0, left: Math.round(card.right), right: 0 } : { top: 60, bottom: Math.min(sheet, Math.round(innerHeight * .5)), left: 0, right: 0 };
+  const pad = landMQ.matches ? { top: 0, bottom: 0, left: open ? Math.round(card.right) : 0, right: 0 } : { top: 60, bottom: Math.min(sheet, Math.round(innerHeight * .5)), left: 0, right: 0 };
   if (JSON.stringify(pad) !== JSON.stringify(map.getPadding())) { map.setPadding(pad); placeMe(false); }
 }
+// La tarjeta de descarga se pliega en su botón para no tapar el mapa
+function showDl(open) { $("dlCard").hidden = !open; $("mDl").setAttribute("aria-expanded", open); $("mDl").classList.toggle("on", open); layoutMap(); }
+$("mDl").onclick = () => showDl($("dlCard").hidden);
 new ResizeObserver(layoutMap).observe($("dlCard"));
 addEventListener("resize", layoutMap);
 // Botón "Activar mapa": pide la orientación (como la brújula) y muestra el mapa
@@ -907,6 +940,7 @@ async function activateMap() {
   map.addControl(new maplibregl.AttributionControl({ compact: true }), "top-right");
   layoutMap();
   map.addControl(new maplibregl.ScaleControl({ unit: "metric", maxWidth: 110 }), "bottom-left");
+  map.on("click", () => { if (!$("dlCard").hidden) showDl(false); });
   map.on("dragstart", () => { follow = false; $("mCenter").classList.remove("on"); });
   map.on("load", () => { placeMe(true); });
   // Créditos del mapa plegados en su botón "i" hasta que se toque
@@ -948,7 +982,9 @@ $("mCenter").onclick = () => { follow = true; $("mCenter").classList.add("on"); 
 // ---- Descarga para usar sin conexión ----
 const fmtMB = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace(".", ",") + " MB";
 function dlInfo() { try { return JSON.parse(localStorage.getItem("de_mapa") || "null"); } catch { return null; } }
+const dlReady = () => { const i = dlInfo(); return !!(i && i.done && i.v === MAP_VER && i.a === AREA_VER); };
 function paintDl() {
+  $("mDl").classList.toggle("todo", !dlReady());
   if (downloading) return;   // mientras descarga se queda la barra de progreso
   const i = dlInfo();
   $("dlBtn").hidden = false;
@@ -1054,6 +1090,7 @@ async function download(refresh) {
     : "No se pudo guardar el programa del mapa.")
     + (keep ? " Sigue guardado el mapa que ya tenías." : full || broken ? "" : " Pulsa «Continuar» con buena cobertura.");
   finish();
+  if (!ok) showDl(true);   // que se vea por qué no se ha completado
   reloadTiles();
   if (ok) toast("Mapa guardado: funciona sin conexión");
 }
@@ -1063,6 +1100,9 @@ $("dlDel").onclick = async () => {
   try { await mapTx("readwrite", s => s.clear()); localStorage.removeItem("de_mapa"); dlNote = ""; } catch {}
   paintDl(); toast("Mapa borrado del móvil");
 };
+
+// Al abrir la app sale desplegada solo si falta algo por descargar
+showDl(!dlReady());
 
 // ---------- Pestañas ----------
 function showTab(t) {

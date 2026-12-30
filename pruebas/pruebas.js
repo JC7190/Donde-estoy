@@ -262,7 +262,50 @@ prueba('descarga del mapa con fallos: no se da por buena y se puede continuar', 
   await espera(p.page, 'dlState', /Guardado en el móvil/);
 });
 
+prueba('mapa guardado: la tarjeta sale plegada y se abre y se cierra con su botón', async p => {
+  await abrir(p, { guardado: { de_tab: 'map', de_mapa: JSON.stringify({ got: true, done: true, bytes: 1e6, date: 1, v: 3, a: 2 }) } });
+  const card = p.page.locator('#dlCard'), boton = p.page.locator('#mDl');
+  assert.ok(await card.isHidden());
+  await boton.click(); assert.ok(await card.isVisible()); assert.ok(await p.page.locator('#dlDel').isVisible());
+  await p.page.locator('#tLoc').click(); await p.page.locator('#tMap').click(); assert.ok(await card.isVisible());
+  await boton.click(); assert.ok(await card.isHidden());
+  await p.page.setViewportSize({ width: 320, height: 568 });
+  const [a, b] = await p.page.evaluate(() => [document.getElementById('mDl'), document.querySelector('.tabs')].map(e => e.getBoundingClientRect().toJSON()));
+  assert.ok(a.bottom < b.top && a.right <= 320, 'el botón queda tapado');
+});
+prueba('mapa sin descargar o a medias: la tarjeta sale abierta', async p => {
+  await abrir(p, { guardado: { de_tab: 'map', de_mapa: JSON.stringify({ got: true, done: false, bytes: 1e6, v: 3 }) } });
+  assert.ok(await p.page.locator('#dlCard').isVisible());
+  assert.strictEqual(await texto(p.page, 'dlBtn'), 'Continuar');
+});
+prueba('descarga que falla con la tarjeta plegada: se abre para decir por qué', async p => {
+  let soltar; const parada = new Promise(ok => { soltar = ok; });
+  await p.ctx.route(/tiles\.openfreemap\.org\/prueba/, async r => { await parada; return r.abort('internetdisconnected'); });
+  await abrir(p, { antes: PIEZAS });
+  await p.page.locator('#tMap').click(); await p.page.locator('#dlBtn').click(); await p.page.locator('#mDl').click();
+  assert.ok(await p.page.locator('#dlCard').isHidden());
+  soltar(); await espera(p.page, 'dlMeta', /Faltan/);
+  assert.ok(await p.page.locator('#dlCard').isVisible());
+});
+
 // ---------- App ----------
+prueba('Ubicación y Brújula caben sin deslizar en los iPhone, con la barra de hora y la franja de abajo', async p => {
+  await abrir(p, { cc: () => CC, osm: () => OSM }); const { page } = p;
+  const cdp = await p.ctx.newCDPSession(page);
+  await gps(page, 36.60504, -6.22405); await espera(page, 'addr', /Concepción/);
+  await page.evaluate(() => { window.lookupAddress = () => {}; showAddress('Calle Espíritu Santo, 34', '11500 El Puerto de Santa María · Cádiz'); });
+  // Hueco entre lo último de la página y las pestañas
+  const libre = () => page.evaluate(() => { const r = document.querySelector('.radio'); r.style.position = 'static'; scrollTo(0, 0);
+    const n = document.querySelector('.tabs').getBoundingClientRect().top - r.getBoundingClientRect().bottom; r.style.position = ''; return Math.round(n); });
+  const tamanos = [['SE', 375, 647, 0], ['13 mini', 375, 762, 34], ['14', 390, 797, 34], ['15 y 16', 393, 793, 34], ['16 Pro', 402, 812, 34], ['Plus', 430, 873, 34], ['Pro Max', 440, 894, 34]];
+  for (const [n, width, height, bottom] of tamanos) {
+    await page.setViewportSize({ width, height }); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom } });
+    await page.locator('#tLoc').click();
+    for (const f of ['dec', 'dms', 'dm', 'utm', 'mgrs']) { await page.locator(`[data-f=${f}]`).click(); const l = await libre(); if (process.env.VER) console.log(n, f, l); assert.ok(l >= 8, `${n}, ${f}: faltan ${8 - l} px`); }
+    await page.locator('#tCmp').click(); await page.evaluate(() => { startCompass(); onHeading(332, 10); });
+    const l = await libre(); if (process.env.VER) console.log(n, 'brújula', l); assert.ok(l >= 8, `${n}, brújula: faltan ${8 - l} px`);
+  }
+});
 prueba('no se sale de la pantalla en ningún móvil', async p => {
   await abrir(p, { cc: () => CC, osm: () => OSM }); await gps(p.page, 39.85810, -4.02263);
   await espera(p.page, 'addr', /Concepción/);
